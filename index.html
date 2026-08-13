@@ -156,6 +156,10 @@
   .ghead span:last-child{text-align:right}
   .dchip{display:inline-flex;align-items:center;gap:3px;background:var(--chip);color:var(--accent);font-size:.62rem;font-weight:800;padding:2px 7px;border-radius:999px;letter-spacing:.2px}
   .provisional{background:rgba(200,160,46,.14);color:var(--gold);border:1px solid rgba(200,160,46,.35);border-radius:10px;padding:9px 12px;font-size:.8rem;font-weight:700;margin-bottom:12px}
+  .pinwrap{display:flex;gap:10px;align-items:center;margin-top:6px}
+  .pin{flex:1;max-width:160px;text-align:center;letter-spacing:.5em;font-size:1.5rem;font-weight:800;padding:12px 10px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+  .pin:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,174,109,.18)}
+  .pinerr{color:var(--loss);font-size:.8rem;font-weight:700;margin-top:10px}
   .hide{display:none!important}
   .savenote{position:fixed;bottom:16px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:.8rem;font-weight:700;opacity:0;transition:all .25s;z-index:50;pointer-events:none}
   .savenote.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -269,6 +273,9 @@ let STATE = {
   po:{}    // { qf1:{a,b}, ... }
 };
 let SYNC_KEY = "biffs-cup-2026";
+const ADMIN_PIN = "1234";
+let settingsUnlocked = false;
+try{ if(sessionStorage.getItem('biffscup_admin')==='1') settingsUnlocked=true; }catch(e){}
 let db=null, cupRef=null, firebaseReady=false, applyingRemote=false, editMode=false;
 let activeTab="schedule";
 let inputFocused=false, pendingRender=false;
@@ -495,7 +502,21 @@ function renderPlayoffs(){
 /* ============================ Rendering: Settings ============================ */
 function renderSettings(){
   const el=$("#tab-settings");
+  if(!settingsUnlocked){
+    el.innerHTML=`
+      <div class="card lockcard"><h2>🔒 Admin settings</h2><div class="pad">
+        <div class="hint">Enter the 4-digit admin PIN to manage the board (sync key, event details, resets).</div>
+        <div class="pinwrap">
+          <input id="pinInput" class="pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" value="">
+          <button class="btn" id="pinUnlock">Unlock</button>
+        </div>
+        <div class="pinerr hide" id="pinErr">Incorrect PIN — try again.</div>
+      </div></div>`;
+    const pin=$("#pinInput"); if(pin){ pin.focus(); }
+    return;
+  }
   el.innerHTML=`
+    <div class="toolbar"><span class="pill">🔓 Admin unlocked</span><span class="spacer"></span><button class="btn ghost" id="lockBtn">Lock</button></div>
     <div class="card"><h2>Live sync</h2><div class="pad">
       <div class="field">
         <label>Shared board key</label>
@@ -659,10 +680,25 @@ document.addEventListener('focusout', e=>{
 function flushRender(){ // re-render soon so badges/standings reflect the change (but not while typing in another field)
   setTimeout(()=>{ if(!inputFocused) renderActive(); },10);
 }
+function tryUnlock(){
+  const inp=$("#pinInput"); if(!inp) return;
+  if(inp.value===ADMIN_PIN){
+    settingsUnlocked=true; try{sessionStorage.setItem('biffscup_admin','1');}catch(e){}
+    renderSettings(); toast('Unlocked');
+  } else {
+    const err=$("#pinErr"); if(err) err.classList.remove('hide');
+    inp.value=''; inp.focus();
+  }
+}
+document.addEventListener('keydown', e=>{
+  if(e.target && e.target.id==='pinInput' && e.key==='Enter'){ e.preventDefault(); tryUnlock(); }
+});
 
 // Delegated clicks
 document.addEventListener('click', e=>{
   const b=e.target.closest('button'); if(!b) return;
+  if(b.id==='pinUnlock'){ tryUnlock(); return; }
+  else if(b.id==='lockBtn'){ settingsUnlocked=false; try{sessionStorage.removeItem('biffscup_admin');}catch(e){} renderSettings(); return; }
   if(b.id==='editToggle'){ editMode=!editMode; renderSchedule(); }
   else if(b.id==='keySave'){
     const v=$("#keyInput").value.trim(); if(!v) return;
