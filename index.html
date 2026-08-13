@@ -146,6 +146,10 @@
   .teamedit .row{display:flex;align-items:center;gap:8px}
   .teamedit .row .n{width:24px;color:var(--muted);font-weight:800;font-size:.78rem;text-align:right;flex:none}
   .pill{display:inline-block;background:var(--chip);color:var(--muted);font-size:.66rem;font-weight:800;padding:3px 9px;border-radius:999px;letter-spacing:.3px}
+  .ghead{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:0 0 8px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+  .ghead span{font-size:.6rem;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+  .ghead span:last-child{text-align:right}
+  .dchip{display:inline-flex;align-items:center;gap:3px;background:var(--chip);color:var(--accent);font-size:.62rem;font-weight:800;padding:2px 7px;border-radius:999px;letter-spacing:.2px}
   .provisional{background:rgba(200,160,46,.14);color:var(--gold);border:1px solid rgba(200,160,46,.35);border-radius:10px;padding:9px 12px;font-size:.8rem;font-weight:700;margin-bottom:12px}
   .hide{display:none!important}
   .savenote{position:fixed;bottom:16px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:.8rem;font-weight:700;opacity:0;transition:all .25s;z-index:50;pointer-events:none}
@@ -156,6 +160,7 @@
     .brand h1{font-size:1rem}
     .synced span.lbl{display:none}
     .game{grid-template-columns:26px 1fr auto;gap:8px}
+    .ghead{grid-template-columns:26px 1fr auto;gap:8px}
     .po-grid.qf,.po-grid.sf{grid-template-columns:1fr}
     table.stand th,table.stand td{padding:8px 5px;font-size:.84rem}
     .hide-sm{display:none}
@@ -354,6 +359,7 @@ function renderSchedule(){
     html+=`<div class="card"><h2>Round ${ri+1} <span class="time">${
       editMode?`<input class="time-edit" data-time="${ri}" value="${esc(r.time)}">`:esc(r.time)
     }</span></h2><div class="pad">`+
+      `<div class="ghead"><span>◆ Diamond</span><span>Matchup</span><span>${editMode?'':'Score'}</span></div>`+
       r.games.map(g=>gameRow(ri,g)).join('')+
     `</div></div>`;
   });
@@ -430,7 +436,7 @@ function renderPlayoffs(){
   html+=`<div class="po-round"><div class="rh">🏆 Quarter Finals <span class="tm">${esc(meta.qfTime)}</span></div><div class="po-grid qf">`;
   qfPairs.forEach((p,i)=>{
     const hi=seed(p[0]), lo=seed(p[1]);
-    html+=poGame(qfIds[i],`QF${i+1} · Seed ${p[0]} vs ${p[1]}`, hi?hi.id:null, p[0], lo?lo.id:null, p[1]);
+    html+=poGame(qfIds[i],`<span class="dchip">◆ Diamond ${i+1}</span> Seed ${p[0]} vs ${p[1]}`, hi?hi.id:null, p[0], lo?lo.id:null, p[1]);
   });
   html+=`</div></div>`;
 
@@ -452,8 +458,8 @@ function renderPlayoffs(){
     sf2b=qfWinners[2].id; sf2bs=qfWinners[2].seed;
   }
   html+=`<div class="po-round"><div class="rh">🥎 Semi Finals <span class="tm">${esc(meta.sfTime)}</span></div><div class="po-grid sf">`;
-  html+=poGame('sf1','SF1 · Highest vs lowest seed', sf1a, sf1as, sf1b, sf1bs);
-  html+=poGame('sf2','SF2 · Two middle seeds', sf2a, sf2as, sf2b, sf2bs);
+  html+=poGame('sf1','<span class="dchip">◆ Diamond 1</span> Highest vs lowest seed', sf1a, sf1as, sf1b, sf1bs);
+  html+=poGame('sf2','<span class="dchip">◆ Diamond 2</span> Two middle seeds', sf2a, sf2as, sf2b, sf2bs);
   html+=`</div></div>`;
 
   // Final
@@ -462,7 +468,7 @@ function renderPlayoffs(){
   if(allQfDone&&w1){ fa = w1==='a'?sf1a:sf1b; fas = w1==='a'?sf1as:sf1bs; }
   if(allQfDone&&w2){ fb = w2==='a'?sf2a:sf2b; fbs = w2==='a'?sf2as:sf2bs; }
   html+=`<div class="po-round"><div class="rh">👑 Championship <span class="tm">${esc(meta.finalTime)}</span></div><div class="po-grid" style="grid-template-columns:1fr">`;
-  html+=poGame('final','Biff\'s Cup Final', fa, fas, fb, fbs);
+  html+=poGame('final','<span class="dchip">◆ Diamond TBD</span> Biff\'s Cup Final', fa, fas, fb, fbs);
   html+=`</div></div>`;
 
   // Champion
