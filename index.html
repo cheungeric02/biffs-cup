@@ -69,9 +69,13 @@
   .muted{color:var(--muted)}
   .hint{font-size:.78rem;color:var(--muted);margin:2px 0 12px}
   /* Game rows */
-  .game{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .game{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
   .game:last-child{border-bottom:none}
-  .dnum{width:28px;height:28px;border-radius:8px;background:var(--chip);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:.82rem}
+  .dcol{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .dcol .dl{font-size:.5rem;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);line-height:1}
+  .dcol .dv{width:34px;height:34px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:1.05rem}
+  .dnum-edit{width:44px;text-align:center;font-weight:800;font-size:1rem;padding:5px 2px;border:1.5px solid var(--accent);border-radius:8px;background:var(--bg);color:var(--ink)}
+  .dnum-edit:focus{outline:none;box-shadow:0 0 0 3px rgba(47,174,109,.18)}
   .matchup{min-width:0}
   .team-line{display:flex;align-items:center;gap:8px;padding:2px 0}
   .tname{font-weight:650;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -146,7 +150,8 @@
   .teamedit .row{display:flex;align-items:center;gap:8px}
   .teamedit .row .n{width:24px;color:var(--muted);font-weight:800;font-size:.78rem;text-align:right;flex:none}
   .pill{display:inline-block;background:var(--chip);color:var(--muted);font-size:.66rem;font-weight:800;padding:3px 9px;border-radius:999px;letter-spacing:.3px}
-  .ghead{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:0 0 8px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+  .ghead{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;padding:0 0 8px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+  .ghead span:first-child{text-align:center}
   .ghead span{font-size:.6rem;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
   .ghead span:last-child{text-align:right}
   .dchip{display:inline-flex;align-items:center;gap:3px;background:var(--chip);color:var(--accent);font-size:.62rem;font-weight:800;padding:2px 7px;border-radius:999px;letter-spacing:.2px}
@@ -159,8 +164,8 @@
   @media (max-width:520px){
     .brand h1{font-size:1rem}
     .synced span.lbl{display:none}
-    .game{grid-template-columns:26px 1fr auto;gap:8px}
-    .ghead{grid-template-columns:26px 1fr auto;gap:8px}
+    .game{grid-template-columns:46px 1fr auto;gap:8px}
+    .ghead{grid-template-columns:46px 1fr auto;gap:8px}
     .po-grid.qf,.po-grid.sf{grid-template-columns:1fr}
     table.stand th,table.stand td{padding:8px 5px;font-size:.84rem}
     .hide-sm{display:none}
@@ -272,7 +277,10 @@ let inputFocused=false, pendingRender=false;
 const $ = s=>document.querySelector(s);
 const esc = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function teamName(id){ const t=STATE.config.teams.find(x=>x.id===id); return t?t.name:"—"; }
-function rrKey(ri,d){ return ri+"-"+d; }
+// Scores are keyed by the game's POSITION in its round (0-based -> ri-(pos+1)).
+// This matches the original diamond-based keys (default diamond = pos+1) so existing
+// data is preserved, while letting the displayed diamond number be edited freely.
+function rrKey(ri,pos){ return ri+"-"+(pos+1); }
 function num(v){ if(v===''||v===null||v===undefined) return null; const n=Number(v); return Number.isFinite(n)?n:null; }
 
 function toast(msg){ const n=$("#savenote"); n.textContent=msg||"Saved"; n.classList.add("show"); clearTimeout(n._t); n._t=setTimeout(()=>n.classList.remove("show"),1200); }
@@ -282,9 +290,9 @@ function computeStandings(){
   const s={};
   STATE.config.teams.forEach(t=>s[t.id]={id:t.id,name:t.name,gp:0,w:0,l:0,t:0,pts:0,rf:0,ra:0});
   let entered=0, total=0;
-  STATE.config.rounds.forEach((r,ri)=>r.games.forEach(g=>{
+  STATE.config.rounds.forEach((r,ri)=>r.games.forEach((g,idx)=>{
     total++;
-    const sc=STATE.rr[rrKey(ri,g.d)]; if(!sc) return;
+    const sc=STATE.rr[rrKey(ri,idx)]; if(!sc) return;
     const a=num(sc.a), b=num(sc.b); if(a===null||b===null) return;
     entered++;
     const A=s[g.a], B=s[g.b]; if(!A||!B) return;
@@ -303,9 +311,10 @@ function computeStandings(){
 function teamOptions(sel){
   return STATE.config.teams.map(t=>`<option value="${t.id}" ${t.id===sel?'selected':''}>${esc(t.name)}</option>`).join('');
 }
-function gameRow(ri,g){
-  const sc=STATE.rr[rrKey(ri,g.d)]||{};
+function gameRow(ri,g,idx){
+  const sc=STATE.rr[rrKey(ri,idx)]||{};
   const a=num(sc.a), b=num(sc.b);
+  const dval = (g.d===''||g.d==null)?'':g.d;
   let badgeA='<span class="badge b-none">—</span>', badgeB='<span class="badge b-none">—</span>';
   let winA=false, winB=false;
   if(a!==null&&b!==null){
@@ -314,17 +323,19 @@ function gameRow(ri,g){
     else{badgeA='<span class="badge b-t">TIE</span>';badgeB='<span class="badge b-t">TIE</span>';}
   }
   if(editMode){
-    return `<div class="game" data-ri="${ri}" data-d="${g.d}">
-      <div class="dnum">${g.d}</div>
-      <div class="matchup" style="display:flex;flex-direction:column;gap:6px">
-        <select class="tsel" data-edit="team" data-side="a">${teamOptions(g.a)}</select>
-        <select class="tsel" data-edit="team" data-side="b">${teamOptions(g.b)}</select>
+    return `<div class="game" data-ri="${ri}" data-pos="${idx}">
+      <div class="dcol"><span class="dl">Diamond</span>
+        <input class="dnum-edit" inputmode="numeric" data-diamond value="${esc(dval)}" placeholder="#" title="Diamond number">
       </div>
-      <div class="res-col"><span class="pill">D${g.d}</span></div>
+      <div class="matchup" style="display:flex;flex-direction:column;gap:6px">
+        <select class="tsel" data-side="a">${teamOptions(g.a)}</select>
+        <select class="tsel" data-side="b">${teamOptions(g.b)}</select>
+      </div>
+      <div class="res-col"></div>
     </div>`;
   }
-  return `<div class="game" data-ri="${ri}" data-d="${g.d}">
-    <div class="dnum">${g.d}</div>
+  return `<div class="game" data-ri="${ri}" data-pos="${idx}">
+    <div class="dcol"><span class="dl">Diamond</span><span class="dv">${dval===''?'–':esc(dval)}</span></div>
     <div class="matchup">
       <div class="team-line"><span class="tname ${winA?'winr':''}">${esc(teamName(g.a))}</span></div>
       <div class="vs">VS</div>
@@ -332,11 +343,11 @@ function gameRow(ri,g){
     </div>
     <div class="scorebox">
       <div style="display:flex;align-items:center;gap:6px">
-        <input class="score-inp" inputmode="numeric" data-score="a" data-ri="${ri}" data-d="${g.d}" value="${a===null?'':a}" placeholder="–">
+        <input class="score-inp" inputmode="numeric" data-score="a" data-ri="${ri}" data-pos="${idx}" value="${a===null?'':a}" placeholder="–">
         ${badgeA}
       </div>
       <div style="display:flex;align-items:center;gap:6px">
-        <input class="score-inp" inputmode="numeric" data-score="b" data-ri="${ri}" data-d="${g.d}" value="${b===null?'':b}" placeholder="–">
+        <input class="score-inp" inputmode="numeric" data-score="b" data-ri="${ri}" data-pos="${idx}" value="${b===null?'':b}" placeholder="–">
         ${badgeB}
       </div>
     </div>
@@ -350,7 +361,7 @@ function renderSchedule(){
       <button class="btn ${editMode?'':'ghost'}" id="editToggle">${editMode?'✓ Done editing':'✎ Edit schedule'}</button>
     </div>`;
   if(editMode){
-    html+=`<div class="hint">Rename teams below (e.g. fill in "TBD"), swap matchups with the dropdowns, or edit the time slots. Changes sync to everyone.</div>`;
+    html+=`<div class="hint">Rename teams below (e.g. fill in "TBD"), swap matchups with the dropdowns, set each game's <b>diamond number</b>, or edit the time slots. Changes sync to everyone.</div>`;
     html+=`<div class="card"><h2>Teams</h2><div class="pad"><div class="teamedit">`+
       STATE.config.teams.map((t,i)=>`<div class="row"><span class="n">${i+1}</span><input class="tinp" data-team="${t.id}" value="${esc(t.name)}"></div>`).join('')+
       `</div></div></div>`;
@@ -360,7 +371,7 @@ function renderSchedule(){
       editMode?`<input class="time-edit" data-time="${ri}" value="${esc(r.time)}">`:esc(r.time)
     }</span></h2><div class="pad">`+
       `<div class="ghead"><span>◆ Diamond</span><span>Matchup</span><span>${editMode?'':'Score'}</span></div>`+
-      r.games.map(g=>gameRow(ri,g)).join('')+
+      r.games.map((g,idx)=>gameRow(ri,g,idx)).join('')+
     `</div></div>`;
   });
   el.innerHTML=html;
@@ -549,9 +560,9 @@ function pushConfig(){
   saveCache();
   if(firebaseReady&&cupRef){ set(ref(db,`biffscup/${SYNC_KEY}/config`), JSON.stringify(STATE.config)).catch(e=>console.warn(e)); }
 }
-function pushRR(ri,d){
+function pushRR(ri,pos){
   saveCache();
-  const k=rrKey(ri,d); const sc=STATE.rr[k]||{a:'',b:''};
+  const k=rrKey(ri,pos); const sc=STATE.rr[k]||{a:'',b:''};
   if(firebaseReady){ set(ref(db,`biffscup/${SYNC_KEY}/rr/${k}`), {a:sc.a===''||sc.a==null?null:Number(sc.a), b:sc.b===''||sc.b==null?null:Number(sc.b)}).catch(e=>console.warn(e)); }
 }
 function pushPO(gid){
@@ -614,8 +625,8 @@ function connect(){
 document.addEventListener('input', e=>{
   const t=e.target;
   if(t.matches('.score-inp')){
-    const ri=+t.dataset.ri, d=+t.dataset.d, side=t.dataset.score;
-    const k=rrKey(ri,d); STATE.rr[k]=STATE.rr[k]||{a:'',b:''};
+    const ri=+t.dataset.ri, pos=+t.dataset.pos, side=t.dataset.score;
+    const k=rrKey(ri,pos); STATE.rr[k]=STATE.rr[k]||{a:'',b:''};
     let v=t.value.replace(/[^\d-]/g,''); STATE.rr[k][side]=v;
   } else if(t.matches('[data-po]')){
     const gid=t.dataset.po, side=t.dataset.side;
@@ -627,16 +638,19 @@ document.addEventListener('focusin', e=>{ if(e.target.matches('.score-inp,[data-
 document.addEventListener('change', e=>{
   const t=e.target;
   if(t.matches('.score-inp')){
-    const ri=+t.dataset.ri, d=+t.dataset.d; pushRR(ri,d); toast('Score saved'); flushRender();
+    const ri=+t.dataset.ri, pos=+t.dataset.pos; pushRR(ri,pos); toast('Score saved'); flushRender();
   } else if(t.matches('[data-po]')){
     pushPO(t.dataset.po); toast('Score saved'); flushRender();
   } else if(t.matches('[data-team]')){
     const id=t.dataset.team; const tm=STATE.config.teams.find(x=>x.id===id); if(tm){ tm.name=t.value; pushConfig(); toast('Team updated'); }
   } else if(t.matches('[data-time]')){
     const ri=+t.dataset.time; STATE.config.rounds[ri].time=t.value; pushConfig(); toast('Time updated');
+  } else if(t.matches('[data-diamond]')){
+    const row=t.closest('.game'); const ri=+row.dataset.ri, pos=+row.dataset.pos;
+    const g=STATE.config.rounds[ri].games[pos]; if(g){ const v=t.value.replace(/[^\d]/g,''); g.d = v===''?'':Number(v); pushConfig(); toast('Diamond updated'); }
   } else if(t.matches('.tsel')){
-    const row=t.closest('.game'); const ri=+row.dataset.ri, d=+row.dataset.d, side=t.dataset.side;
-    const g=STATE.config.rounds[ri].games.find(x=>x.d===d); if(g){ g[side]=t.value; pushConfig(); toast('Matchup updated'); }
+    const row=t.closest('.game'); const ri=+row.dataset.ri, pos=+row.dataset.pos, side=t.dataset.side;
+    const g=STATE.config.rounds[ri].games[pos]; if(g){ g[side]=t.value; pushConfig(); toast('Matchup updated'); }
   }
 });
 document.addEventListener('focusout', e=>{
