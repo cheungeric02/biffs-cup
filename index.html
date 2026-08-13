@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f5132">
+<title>Biff's Cup 2026</title>
+<script>
+  // Anti-flash: apply saved theme before paint
+  try { var t = localStorage.getItem('biffscup_theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch(e){}
+</script>
+<style>
+  :root{
+    --bg:#f4f6f5; --panel:#ffffff; --panel2:#f0f3f1; --ink:#16211c; --muted:#5d6b64;
+    --line:#dde4e0; --accent:#0f5132; --accent2:#1a7a4d; --accent-ink:#ffffff;
+    --gold:#c8a02e; --win:#137a3f; --loss:#b23b3b; --tie:#8a7d2e;
+    --chip:#e7efe9; --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 18px rgba(0,0,0,.05);
+    --radius:14px;
+  }
+  :root[data-theme="dark"]{
+    --bg:#0e1512; --panel:#151f1b; --panel2:#1b2823; --ink:#e8efe9; --muted:#93a49b;
+    --line:#26332d; --accent:#2fae6d; --accent2:#38c47c; --accent-ink:#04150d;
+    --gold:#e0bd52; --win:#3ecb7f; --loss:#e57373; --tie:#d8c56a;
+    --chip:#1e2c26; --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.45; overflow-x:hidden; -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:14px 14px 60px;}
+  /* Header */
+  header.top{
+    position:sticky;top:0;z-index:20;background:linear-gradient(180deg,var(--accent),var(--accent2));
+    color:var(--accent-ink);border-radius:0 0 18px 18px;box-shadow:var(--shadow);
+    padding:12px 14px 10px;margin:-14px -14px 14px;
+  }
+  .brandrow{display:flex;align-items:center;gap:10px}
+  .brand{display:flex;align-items:center;gap:9px;min-width:0}
+  .ball{font-size:1.5rem;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+  .brand h1{font-size:1.12rem;margin:0;font-weight:800;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand .sub{font-size:.72rem;opacity:.9;font-weight:600;margin-top:1px}
+  .hbtns{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .iconbtn{
+    background:rgba(255,255,255,.16);color:var(--accent-ink);border:none;border-radius:10px;
+    width:38px;height:34px;font-size:1rem;cursor:pointer;display:grid;place-items:center;transition:background .15s;
+  }
+  .iconbtn:hover{background:rgba(255,255,255,.28)}
+  .synced{display:flex;align-items:center;gap:6px;font-size:.68rem;font-weight:700;background:rgba(255,255,255,.16);padding:5px 9px;border-radius:999px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#9fb3aa;box-shadow:0 0 0 0 rgba(255,255,255,.5)}
+  .dot.on{background:#7CFFB0;animation:pulse 2.2s infinite}
+  .dot.err{background:#ff8a8a}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(124,255,176,.5)}70%{box-shadow:0 0 0 7px rgba(124,255,176,0)}100%{box-shadow:0 0 0 0 rgba(124,255,176,0)}}
+  /* Tabs */
+  nav.tabs{display:flex;gap:6px;margin-top:11px}
+  nav.tabs button{
+    flex:1;background:rgba(255,255,255,.14);color:var(--accent-ink);border:none;padding:8px 6px;border-radius:10px;
+    font-weight:700;font-size:.82rem;cursor:pointer;transition:background .15s,transform .05s;
+  }
+  nav.tabs button.active{background:var(--panel);color:var(--accent)}
+  nav.tabs button:active{transform:translateY(1px)}
+  /* Panels / cards */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin:0 0 14px;overflow:hidden}
+  .card h2{margin:0;padding:12px 14px;font-size:.95rem;font-weight:800;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);background:var(--panel2)}
+  .card h2 .time{margin-left:auto;font-size:.78rem;color:var(--muted);font-weight:700}
+  .pad{padding:12px 14px}
+  .muted{color:var(--muted)}
+  .hint{font-size:.78rem;color:var(--muted);margin:2px 0 12px}
+  /* Game rows */
+  .game{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .game:last-child{border-bottom:none}
+  .dnum{width:28px;height:28px;border-radius:8px;background:var(--chip);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:.82rem}
+  .matchup{min-width:0}
+  .team-line{display:flex;align-items:center;gap:8px;padding:2px 0}
+  .tname{font-weight:650;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tname.winr{font-weight:800}
+  .vs{font-size:.68rem;color:var(--muted);font-weight:700;letter-spacing:.5px;padding:1px 0 1px 2px}
+  .scorebox{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+  .score-inp{
+    width:52px;text-align:center;font-weight:800;font-size:1rem;padding:6px 4px;border:1.5px solid var(--line);
+    border-radius:9px;background:var(--bg);color:var(--ink);
+  }
+  .score-inp:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,174,109,.18)}
+  .badge{font-size:.62rem;font-weight:800;padding:2px 7px;border-radius:999px;letter-spacing:.4px}
+  .b-w{background:rgba(19,122,63,.15);color:var(--win)}
+  .b-l{background:rgba(178,59,59,.13);color:var(--loss)}
+  .b-t{background:rgba(138,125,46,.16);color:var(--tie)}
+  .b-none{background:var(--chip);color:var(--muted)}
+  .res-col{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;min-width:42px}
+  /* selects for edit mode */
+  select.tsel,input.tinp{
+    width:100%;padding:6px 8px;border:1.5px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font-size:.86rem;font-weight:600;
+  }
+  select.tsel:focus,input.tinp:focus{outline:none;border-color:var(--accent)}
+  input.time-edit{font-weight:700;font-size:.8rem;color:var(--muted);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:4px 8px;width:180px;max-width:60vw}
+  /* Standings table */
+  table.stand{width:100%;border-collapse:collapse;font-size:.9rem}
+  table.stand th,table.stand td{padding:9px 8px;text-align:center;border-bottom:1px solid var(--line)}
+  table.stand th{font-size:.68rem;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);font-weight:800;background:var(--panel2)}
+  table.stand td.team{text-align:left;font-weight:650}
+  table.stand td.seed{font-weight:800;color:var(--muted)}
+  table.stand tr.adv td{background:rgba(47,174,109,.06)}
+  table.stand tr.adv td.seed{color:var(--accent)}
+  .pts{font-weight:800}
+  .rd-pos{color:var(--win);font-weight:700}
+  .rd-neg{color:var(--loss);font-weight:700}
+  .cutline td{padding:0;height:0;border:none;position:relative}
+  .cutline .lbl{position:absolute;left:0;right:0;top:-1px;border-top:2px dashed var(--gold)}
+  .cutline .lbl span{position:absolute;right:8px;top:-9px;background:var(--panel);color:var(--gold);font-size:.6rem;font-weight:800;padding:0 6px;letter-spacing:.5px}
+  /* Playoff bracket */
+  .po-round{margin-bottom:6px}
+  .po-round .rh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:.86rem;margin:14px 2px 8px}
+  .po-round .rh .tm{margin-left:auto;font-size:.72rem;color:var(--muted);font-weight:700}
+  .po-grid{display:grid;gap:10px}
+  .po-grid.qf{grid-template-columns:1fr 1fr}
+  .po-grid.sf{grid-template-columns:1fr 1fr}
+  .po-game{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px}
+  .po-game .lbl{font-size:.66rem;font-weight:800;color:var(--muted);letter-spacing:.4px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+  .po-team{display:flex;align-items:center;gap:8px;padding:4px 0}
+  .po-team .sd{width:22px;height:22px;border-radius:6px;background:var(--chip);color:var(--accent);display:grid;place-items:center;font-size:.7rem;font-weight:800;flex:none}
+  .po-team .nm{font-size:.86rem;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+  .po-team .nm.win{font-weight:800;color:var(--ink)}
+  .po-team.dim .nm{color:var(--muted)}
+  .po-team input{width:46px;text-align:center;font-weight:800;padding:5px 3px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+  .po-team input:focus{outline:none;border-color:var(--accent)}
+  .champ{margin-top:16px;text-align:center;background:linear-gradient(135deg,var(--gold),#e6c968);color:#3a2f04;border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+  .champ .t{font-size:.72rem;font-weight:800;letter-spacing:1px;opacity:.85}
+  .champ .n{font-size:1.35rem;font-weight:900;margin-top:3px}
+  .champ.empty{background:var(--panel2);color:var(--muted);border:1px dashed var(--line)}
+  .champ.empty .n{color:var(--muted);font-size:1rem}
+  /* Buttons */
+  .btn{background:var(--accent);color:var(--accent-ink);border:none;border-radius:10px;padding:9px 14px;font-weight:700;font-size:.85rem;cursor:pointer;transition:filter .15s}
+  .btn:hover{filter:brightness(1.05)}
+  .btn.ghost{background:var(--chip);color:var(--ink)}
+  .btn.danger{background:transparent;color:var(--loss);border:1.5px solid var(--loss)}
+  .btnrow{display:flex;flex-wrap:wrap;gap:8px}
+  .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+  .toolbar .spacer{flex:1}
+  .field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+  .field label{font-size:.74rem;font-weight:800;color:var(--muted);letter-spacing:.3px}
+  .field input{padding:9px 11px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:.9rem}
+  .field input:focus{outline:none;border-color:var(--accent)}
+  .teamedit{display:grid;grid-template-columns:1fr;gap:8px}
+  .teamedit .row{display:flex;align-items:center;gap:8px}
+  .teamedit .row .n{width:24px;color:var(--muted);font-weight:800;font-size:.78rem;text-align:right;flex:none}
+  .pill{display:inline-block;background:var(--chip);color:var(--muted);font-size:.66rem;font-weight:800;padding:3px 9px;border-radius:999px;letter-spacing:.3px}
+  .provisional{background:rgba(200,160,46,.14);color:var(--gold);border:1px solid rgba(200,160,46,.35);border-radius:10px;padding:9px 12px;font-size:.8rem;font-weight:700;margin-bottom:12px}
+  .hide{display:none!important}
+  .savenote{position:fixed;bottom:16px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:.8rem;font-weight:700;opacity:0;transition:all .25s;z-index:50;pointer-events:none}
+  .savenote.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  footer{text-align:center;color:var(--muted);font-size:.72rem;padding:6px 0 0}
+  /* Foldable / wide phone tuning */
+  @media (max-width:520px){
+    .brand h1{font-size:1rem}
+    .synced span.lbl{display:none}
+    .game{grid-template-columns:26px 1fr auto;gap:8px}
+    .po-grid.qf,.po-grid.sf{grid-template-columns:1fr}
+    table.stand th,table.stand td{padding:8px 5px;font-size:.84rem}
+    .hide-sm{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brandrow">
+      <div class="brand">
+        <span class="ball">⚾</span>
+        <div>
+          <h1 id="appTitle">Biff's Cup 2026</h1>
+          <div class="sub" id="appSub">Round Robin &amp; Playoffs</div>
+        </div>
+      </div>
+      <div class="hbtns">
+        <div class="synced" id="syncPill" title="Live sync status"><span class="dot" id="syncDot"></span><span class="lbl" id="syncLbl">…</span></div>
+        <button class="iconbtn" id="themeBtn" title="Toggle theme">☾</button>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button data-tab="schedule" class="active">Schedule</button>
+      <button data-tab="standings">Standings</button>
+      <button data-tab="playoffs">Playoffs</button>
+      <button data-tab="settings">⚙</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="tab-schedule"></section>
+    <section id="tab-standings" class="hide"></section>
+    <section id="tab-playoffs" class="hide"></section>
+    <section id="tab-settings" class="hide"></section>
+  </main>
+
+  <footer>Biff's Cup 2026 · Win = 3 · Tie = 1 · Loss = 0 · Top 8 advance</footer>
+</div>
+<div class="savenote" id="savenote">Saved</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import { getDatabase, ref, onValue, set, get } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
+
+/* ============================ Firebase (bon-echo) ============================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyD9AJbPC9M4gpTyvfIoRcqILq0ZOom1OBs",
+  authDomain: "bon-echo-bd946.firebaseapp.com",
+  databaseURL: "https://bon-echo-bd946-default-rtdb.firebaseio.com",
+  projectId: "bon-echo-bd946",
+  storageBucket: "bon-echo-bd946.firebasestorage.app",
+  messagingSenderId: "196437731482",
+  appId: "1:196437731482:web:3ac836962ce7d89e735723"
+};
+
+/* ============================ Defaults ============================ */
+const DEFAULT_TEAMS = [
+  {id:"t1",  name:"Cave Spring Hawks"},
+  {id:"t2",  name:"The Well Done Swingers"},
+  {id:"t3",  name:"QQ Cuties"},
+  {id:"t4",  name:"High Rise Hitters"},
+  {id:"t5",  name:"49Er$"},
+  {id:"t6",  name:"The Mise-Fits"},
+  {id:"t7",  name:"The Cold Opens"},
+  {id:"t8",  name:"Bay Street Bandits"},
+  {id:"t9",  name:"Team Parcheggio: The Sauce Bosses"},
+  {id:"t10", name:"Breakfast at TIFF-any's"},
+  {id:"t11", name:"Skyline Estate"},
+  {id:"t12", name:"French Onion Souperstars"},
+  {id:"t13", name:"Carlu Crusaders"},
+  {id:"t14", name:"The Boardroom Bombers"},
+  {id:"t15", name:"The Juaneses"},
+  {id:"t16", name:"TBD"},
+  {id:"t17", name:'The "A" Team'},
+  {id:"t18", name:"The Grand Slams Cru"}
+];
+const DEFAULT_ROUNDS = [
+  { time:"9:45AM - 10:30AM",  games:[
+    {d:1,a:"t2",b:"t3"},{d:2,a:"t4",b:"t5"},{d:3,a:"t6",b:"t7"},
+    {d:4,a:"t9",b:"t10"},{d:5,a:"t11",b:"t12"},{d:6,a:"t13",b:"t14"} ]},
+  { time:"10:40AM - 11:25AM", games:[
+    {d:1,a:"t1",b:"t2"},{d:2,a:"t3",b:"t4"},{d:3,a:"t5",b:"t6"},
+    {d:4,a:"t7",b:"t8"},{d:5,a:"t15",b:"t16"},{d:6,a:"t17",b:"t18"} ]},
+  { time:"11:35AM - 12:20PM", games:[
+    {d:1,a:"t8",b:"t9"},{d:2,a:"t10",b:"t11"},{d:3,a:"t12",b:"t13"},
+    {d:4,a:"t14",b:"t15"},{d:5,a:"t16",b:"t17"},{d:6,a:"t18",b:"t1"} ]}
+];
+// Playoff round labels/times (editable via config)
+const DEFAULT_PO_META = {
+  qfTime:"1:45PM - 2:30PM", sfTime:"2:45PM - 3:30PM", finalTime:"3:45PM - 4:30PM"
+};
+
+/* ============================ State ============================ */
+let STATE = {
+  config:{ title:"Biff's Cup 2026", sub:"Round Robin & Playoffs",
+           teams:JSON.parse(JSON.stringify(DEFAULT_TEAMS)),
+           rounds:JSON.parse(JSON.stringify(DEFAULT_ROUNDS)),
+           poMeta:JSON.parse(JSON.stringify(DEFAULT_PO_META)) },
+  rr:{},   // { "<round>-<diamond>": {a:Number,b:Number} }
+  po:{}    // { qf1:{a,b}, ... }
+};
+let SYNC_KEY = "biffs-cup-2026";
+let db=null, cupRef=null, firebaseReady=false, applyingRemote=false, editMode=false;
+let activeTab="schedule";
+let inputFocused=false, pendingRender=false;
+
+/* ============================ Helpers ============================ */
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function teamName(id){ const t=STATE.config.teams.find(x=>x.id===id); return t?t.name:"—"; }
+function rrKey(ri,d){ return ri+"-"+d; }
+function num(v){ if(v===''||v===null||v===undefined) return null; const n=Number(v); return Number.isFinite(n)?n:null; }
+
+function toast(msg){ const n=$("#savenote"); n.textContent=msg||"Saved"; n.classList.add("show"); clearTimeout(n._t); n._t=setTimeout(()=>n.classList.remove("show"),1200); }
+
+/* ============================ Standings ============================ */
+function computeStandings(){
+  const s={};
+  STATE.config.teams.forEach(t=>s[t.id]={id:t.id,name:t.name,gp:0,w:0,l:0,t:0,pts:0,rf:0,ra:0});
+  let entered=0, total=0;
+  STATE.config.rounds.forEach((r,ri)=>r.games.forEach(g=>{
+    total++;
+    const sc=STATE.rr[rrKey(ri,g.d)]; if(!sc) return;
+    const a=num(sc.a), b=num(sc.b); if(a===null||b===null) return;
+    entered++;
+    const A=s[g.a], B=s[g.b]; if(!A||!B) return;
+    A.gp++;B.gp++; A.rf+=a;A.ra+=b; B.rf+=b;B.ra+=a;
+    if(a>b){A.w++;A.pts+=3;B.l++;}
+    else if(b>a){B.w++;B.pts+=3;A.l++;}
+    else {A.t++;B.t++;A.pts+=1;B.pts+=1;}
+  }));
+  const list=Object.values(s).map(x=>({...x,rd:x.rf-x.ra}));
+  list.sort((x,y)=> y.pts-x.pts || y.rd-x.rd || y.rf-x.rf || x.name.localeCompare(y.name));
+  list.forEach((x,i)=>x.seed=i+1);
+  return {list, entered, total};
+}
+
+/* ============================ Rendering: Schedule ============================ */
+function teamOptions(sel){
+  return STATE.config.teams.map(t=>`<option value="${t.id}" ${t.id===sel?'selected':''}>${esc(t.name)}</option>`).join('');
+}
+function gameRow(ri,g){
+  const sc=STATE.rr[rrKey(ri,g.d)]||{};
+  const a=num(sc.a), b=num(sc.b);
+  let badgeA='<span class="badge b-none">—</span>', badgeB='<span class="badge b-none">—</span>';
+  let winA=false, winB=false;
+  if(a!==null&&b!==null){
+    if(a>b){badgeA='<span class="badge b-w">WIN</span>';badgeB='<span class="badge b-l">LOSS</span>';winA=true;}
+    else if(b>a){badgeA='<span class="badge b-l">LOSS</span>';badgeB='<span class="badge b-w">WIN</span>';winB=true;}
+    else{badgeA='<span class="badge b-t">TIE</span>';badgeB='<span class="badge b-t">TIE</span>';}
+  }
+  if(editMode){
+    return `<div class="game" data-ri="${ri}" data-d="${g.d}">
+      <div class="dnum">${g.d}</div>
+      <div class="matchup" style="display:flex;flex-direction:column;gap:6px">
+        <select class="tsel" data-edit="team" data-side="a">${teamOptions(g.a)}</select>
+        <select class="tsel" data-edit="team" data-side="b">${teamOptions(g.b)}</select>
+      </div>
+      <div class="res-col"><span class="pill">D${g.d}</span></div>
+    </div>`;
+  }
+  return `<div class="game" data-ri="${ri}" data-d="${g.d}">
+    <div class="dnum">${g.d}</div>
+    <div class="matchup">
+      <div class="team-line"><span class="tname ${winA?'winr':''}">${esc(teamName(g.a))}</span></div>
+      <div class="vs">VS</div>
+      <div class="team-line"><span class="tname ${winB?'winr':''}">${esc(teamName(g.b))}</span></div>
+    </div>
+    <div class="scorebox">
+      <div style="display:flex;align-items:center;gap:6px">
+        <input class="score-inp" inputmode="numeric" data-score="a" data-ri="${ri}" data-d="${g.d}" value="${a===null?'':a}" placeholder="–">
+        ${badgeA}
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <input class="score-inp" inputmode="numeric" data-score="b" data-ri="${ri}" data-d="${g.d}" value="${b===null?'':b}" placeholder="–">
+        ${badgeB}
+      </div>
+    </div>
+  </div>`;
+}
+function renderSchedule(){
+  const el=$("#tab-schedule");
+  let html=`<div class="toolbar">
+      <span class="pill">18 teams · 6 diamonds · each plays twice</span>
+      <span class="spacer"></span>
+      <button class="btn ${editMode?'':'ghost'}" id="editToggle">${editMode?'✓ Done editing':'✎ Edit schedule'}</button>
+    </div>`;
+  if(editMode){
+    html+=`<div class="hint">Rename teams below (e.g. fill in "TBD"), swap matchups with the dropdowns, or edit the time slots. Changes sync to everyone.</div>`;
+    html+=`<div class="card"><h2>Teams</h2><div class="pad"><div class="teamedit">`+
+      STATE.config.teams.map((t,i)=>`<div class="row"><span class="n">${i+1}</span><input class="tinp" data-team="${t.id}" value="${esc(t.name)}"></div>`).join('')+
+      `</div></div></div>`;
+  }
+  STATE.config.rounds.forEach((r,ri)=>{
+    html+=`<div class="card"><h2>Round ${ri+1} <span class="time">${
+      editMode?`<input class="time-edit" data-time="${ri}" value="${esc(r.time)}">`:esc(r.time)
+    }</span></h2><div class="pad">`+
+      r.games.map(g=>gameRow(ri,g)).join('')+
+    `</div></div>`;
+  });
+  el.innerHTML=html;
+}
+
+/* ============================ Rendering: Standings ============================ */
+function renderStandings(){
+  const el=$("#tab-standings");
+  const {list,entered,total}=computeStandings();
+  let html='';
+  if(entered<total){
+    html+=`<div class="provisional">⚠ Provisional — ${entered} of ${total} round-robin games scored. Seeds update live as scores come in.</div>`;
+  }
+  html+=`<div class="card"><h2>Standings <span class="time">${entered}/${total} games</span></h2>
+    <table class="stand"><thead><tr>
+      <th>#</th><th style="text-align:left">Team</th><th>GP</th><th class="hide-sm">W</th><th class="hide-sm">L</th><th class="hide-sm">T</th><th>Pts</th><th>Diff</th>
+    </tr></thead><tbody>`;
+  list.forEach((x,i)=>{
+    const rd=x.rd>0?`+${x.rd}`:x.rd;
+    const rdc=x.rd>0?'rd-pos':(x.rd<0?'rd-neg':'');
+    html+=`<tr class="${i<8?'adv':''}">
+      <td class="seed">${x.seed}</td>
+      <td class="team">${esc(x.name)}</td>
+      <td>${x.gp}</td>
+      <td class="hide-sm">${x.w}</td><td class="hide-sm">${x.l}</td><td class="hide-sm">${x.t}</td>
+      <td class="pts">${x.pts}</td>
+      <td class="${rdc}">${rd}</td>
+    </tr>`;
+    if(i===7){ html+=`<tr class="cutline"><td colspan="8"><div class="lbl"><span>PLAYOFF CUT</span></div></td></tr>`; }
+  });
+  html+=`</tbody></table>
+    <div class="pad hint">Ranked by points, then run differential, then runs scored. Top 8 advance to the quarter-finals.</div>
+  </div>`;
+  el.innerHTML=html;
+}
+
+/* ============================ Rendering: Playoffs ============================ */
+function poScore(gid){ const s=STATE.po[gid]||{}; return {a:num(s.a),b:num(s.b)}; }
+function poWinner(gid){ const {a,b}=poScore(gid); if(a===null||b===null||a===b) return null; return a>b?'a':'b'; }
+function poTeamRow(gid,side,teamId,seedNo){
+  const {a,b}=poScore(gid);
+  const w=poWinner(gid);
+  const isWin = w===side;
+  const dim = !teamId;
+  const val = side==='a'? (a===null?'':a) : (b===null?'':b);
+  return `<div class="po-team ${dim?'dim':''}">
+      <span class="sd">${seedNo||'–'}</span>
+      <span class="nm ${isWin?'win':''}">${teamId?esc(teamName(teamId)):'TBD'}</span>
+      <input inputmode="numeric" data-po="${gid}" data-side="${side}" value="${val}" placeholder="–" ${teamId?'':'disabled'}>
+    </div>`;
+}
+function poGame(gid,label,aId,aSeed,bId,bSeed){
+  return `<div class="po-game">
+    <div class="lbl">${label}</div>
+    ${poTeamRow(gid,'a',aId,aSeed)}
+    ${poTeamRow(gid,'b',bId,bSeed)}
+  </div>`;
+}
+function renderPlayoffs(){
+  const el=$("#tab-playoffs");
+  const {list,entered,total}=computeStandings();
+  const seed=n=>list[n-1]; // 1-based
+  const meta=STATE.config.poMeta||DEFAULT_PO_META;
+
+  let html='';
+  if(entered<total){
+    html+=`<div class="provisional">⚠ Seeding is provisional — ${entered} of ${total} round-robin games scored. The bracket fills in from live standings.</div>`;
+  }
+
+  // Quarter finals: 1v8, 2v7, 3v6, 4v5
+  const qfPairs=[[1,8],[2,7],[3,6],[4,5]];
+  const qfIds=['qf1','qf2','qf3','qf4'];
+  html+=`<div class="po-round"><div class="rh">🏆 Quarter Finals <span class="tm">${esc(meta.qfTime)}</span></div><div class="po-grid qf">`;
+  qfPairs.forEach((p,i)=>{
+    const hi=seed(p[0]), lo=seed(p[1]);
+    html+=poGame(qfIds[i],`QF${i+1} · Seed ${p[0]} vs ${p[1]}`, hi?hi.id:null, p[0], lo?lo.id:null, p[1]);
+  });
+  html+=`</div></div>`;
+
+  // Determine QF winners (with their seeds), reseed
+  const qfWinners=[];
+  qfIds.forEach((gid,i)=>{
+    const w=poWinner(gid);
+    if(w){ const [hs,ls]=qfPairs[i]; const sd = w==='a'?hs:ls; const tm=seed(sd); if(tm) qfWinners.push({seed:sd, id:tm.id}); }
+  });
+  qfWinners.sort((x,y)=>x.seed-y.seed);
+  const allQfDone = qfWinners.length===4;
+
+  // Semi finals: SF1 = best vs worst advancing seed; SF2 = two middle
+  let sf1a=null,sf1b=null,sf2a=null,sf2b=null,sf1as,sf1bs,sf2as,sf2bs;
+  if(allQfDone){
+    sf1a=qfWinners[0].id; sf1as=qfWinners[0].seed;
+    sf1b=qfWinners[3].id; sf1bs=qfWinners[3].seed;
+    sf2a=qfWinners[1].id; sf2as=qfWinners[1].seed;
+    sf2b=qfWinners[2].id; sf2bs=qfWinners[2].seed;
+  }
+  html+=`<div class="po-round"><div class="rh">🥎 Semi Finals <span class="tm">${esc(meta.sfTime)}</span></div><div class="po-grid sf">`;
+  html+=poGame('sf1','SF1 · Highest vs lowest seed', sf1a, sf1as, sf1b, sf1bs);
+  html+=poGame('sf2','SF2 · Two middle seeds', sf2a, sf2as, sf2b, sf2bs);
+  html+=`</div></div>`;
+
+  // Final
+  let fa=null,fb=null,fas,fbs;
+  const w1=poWinner('sf1'), w2=poWinner('sf2');
+  if(allQfDone&&w1){ fa = w1==='a'?sf1a:sf1b; fas = w1==='a'?sf1as:sf1bs; }
+  if(allQfDone&&w2){ fb = w2==='a'?sf2a:sf2b; fbs = w2==='a'?sf2as:sf2bs; }
+  html+=`<div class="po-round"><div class="rh">👑 Championship <span class="tm">${esc(meta.finalTime)}</span></div><div class="po-grid" style="grid-template-columns:1fr">`;
+  html+=poGame('final','Biff\'s Cup Final', fa, fas, fb, fbs);
+  html+=`</div></div>`;
+
+  // Champion
+  const wf=poWinner('final');
+  if(wf){ const champId = wf==='a'?fa:fb;
+    html+=`<div class="champ"><div class="t">🏆 BIFF'S CUP CHAMPION</div><div class="n">${esc(teamName(champId))}</div></div>`;
+  } else {
+    html+=`<div class="champ empty"><div class="t">CHAMPION</div><div class="n">To be crowned…</div></div>`;
+  }
+  el.innerHTML=html;
+}
+
+/* ============================ Rendering: Settings ============================ */
+function renderSettings(){
+  const el=$("#tab-settings");
+  el.innerHTML=`
+    <div class="card"><h2>Live sync</h2><div class="pad">
+      <div class="field">
+        <label>Shared board key</label>
+        <input id="keyInput" value="${esc(SYNC_KEY)}">
+      </div>
+      <div class="hint">Everyone who enters the <b>same key</b> sees and updates the same scoreboard in real time. Keep the default so your whole group is in sync, or change it to start a private board.</div>
+      <div class="btnrow">
+        <button class="btn" id="keySave">Connect</button>
+        <span class="pill" id="cStatus">${firebaseReady?'● Live':'○ Local only'}</span>
+      </div>
+    </div></div>
+
+    <div class="card"><h2>Event details</h2><div class="pad">
+      <div class="field"><label>Title</label><input id="titleInput" value="${esc(STATE.config.title)}"></div>
+      <div class="field"><label>Subtitle</label><input id="subInput" value="${esc(STATE.config.sub)}"></div>
+      <div class="btnrow"><button class="btn" id="detSave">Save details</button></div>
+    </div></div>
+
+    <div class="card"><h2>Data</h2><div class="pad">
+      <div class="hint">Resetting clears entered scores for everyone on this board. The schedule &amp; teams stay.</div>
+      <div class="btnrow">
+        <button class="btn danger" id="resetScores">Reset all scores</button>
+        <button class="btn ghost" id="resetAll">Restore default schedule</button>
+      </div>
+    </div></div>
+
+    <div class="card"><h2>Scoring rules</h2><div class="pad hint" style="font-size:.82rem;line-height:1.7">
+      • Win = 3 points · Tie = 1 point · Loss = 0 points<br>
+      • Top 8 teams advance to the quarter-finals<br>
+      • Ties in points are broken by run differential from the two round-robin games<br>
+      • Enter each game's final runs; standings, seeds &amp; the bracket update automatically
+    </div></div>`;
+}
+
+/* ============================ Master render ============================ */
+function renderActive(){
+  if(inputFocused){ pendingRender=true; return; }
+  $("#appTitle").textContent=STATE.config.title||"Biff's Cup 2026";
+  $("#appSub").textContent=STATE.config.sub||"";
+  document.title=STATE.config.title||"Biff's Cup 2026";
+  if(activeTab==="schedule") renderSchedule();
+  else if(activeTab==="standings") renderStandings();
+  else if(activeTab==="playoffs") renderPlayoffs();
+  else if(activeTab==="settings") renderSettings();
+}
+
+/* ============================ Persistence ============================ */
+function saveCache(){ try{ localStorage.setItem('biffscup_cache', JSON.stringify({config:STATE.config,rr:STATE.rr,po:STATE.po,key:SYNC_KEY})); }catch(e){} }
+function loadCache(){
+  try{
+    const raw=localStorage.getItem('biffscup_cache'); if(!raw) return;
+    const c=JSON.parse(raw);
+    if(c.config) STATE.config=c.config;
+    if(c.rr) STATE.rr=c.rr;
+    if(c.po) STATE.po=c.po;
+    if(c.key) SYNC_KEY=c.key;
+  }catch(e){}
+  try{ const k=localStorage.getItem('biffscup_key'); if(k) SYNC_KEY=k; }catch(e){}
+}
+
+function pushConfig(){
+  saveCache();
+  if(firebaseReady&&cupRef){ set(ref(db,`biffscup/${SYNC_KEY}/config`), JSON.stringify(STATE.config)).catch(e=>console.warn(e)); }
+}
+function pushRR(ri,d){
+  saveCache();
+  const k=rrKey(ri,d); const sc=STATE.rr[k]||{a:'',b:''};
+  if(firebaseReady){ set(ref(db,`biffscup/${SYNC_KEY}/rr/${k}`), {a:sc.a===''||sc.a==null?null:Number(sc.a), b:sc.b===''||sc.b==null?null:Number(sc.b)}).catch(e=>console.warn(e)); }
+}
+function pushPO(gid){
+  saveCache();
+  const sc=STATE.po[gid]||{a:'',b:''};
+  if(firebaseReady){ set(ref(db,`biffscup/${SYNC_KEY}/po/${gid}`), {a:sc.a===''||sc.a==null?null:Number(sc.a), b:sc.b===''||sc.b==null?null:Number(sc.b)}).catch(e=>console.warn(e)); }
+}
+function pushAll(){
+  saveCache();
+  if(!firebaseReady) return;
+  const payload={config:JSON.stringify(STATE.config), rr:{}, po:{}};
+  Object.entries(STATE.rr).forEach(([k,v])=>payload.rr[k]={a:num(v.a),b:num(v.b)});
+  Object.entries(STATE.po).forEach(([k,v])=>payload.po[k]={a:num(v.a),b:num(v.b)});
+  set(ref(db,`biffscup/${SYNC_KEY}`), payload).catch(e=>console.warn(e));
+}
+
+/* ============================ Remote snapshot ============================ */
+function applySnapshot(val){
+  applyingRemote=true;
+  try{
+    if(val&&val.config){
+      try{ const cfg=typeof val.config==='string'?JSON.parse(val.config):val.config;
+        if(cfg&&cfg.teams&&cfg.rounds){ STATE.config=cfg; } }catch(e){}
+    }
+    STATE.rr = {};
+    if(val&&val.rr){ Object.entries(val.rr).forEach(([k,v])=>{ if(v) STATE.rr[k]={a:v.a==null?'':v.a,b:v.b==null?'':v.b}; }); }
+    STATE.po = {};
+    if(val&&val.po){ Object.entries(val.po).forEach(([k,v])=>{ if(v) STATE.po[k]={a:v.a==null?'':v.a,b:v.b==null?'':v.b}; }); }
+    saveCache();
+  } finally { applyingRemote=false; }
+  renderActive();
+}
+
+/* ============================ Firebase connect ============================ */
+let unsub=null;
+function setSync(status){ // 'on' | 'off' | 'err'
+  const dot=$("#syncDot"), lbl=$("#syncLbl");
+  dot.className='dot'+(status==='on'?' on':status==='err'?' err':'');
+  lbl.textContent = status==='on'?'Live':status==='err'?'Offline':'Local';
+}
+function connect(){
+  if(!db){ setSync('off'); return; }
+  if(unsub){ try{unsub();}catch(e){} unsub=null; }
+  cupRef=ref(db,`biffscup/${SYNC_KEY}`);
+  // Seed defaults if this board has no config yet
+  get(ref(db,`biffscup/${SYNC_KEY}/config`)).then(snap=>{
+    if(!snap.exists()){
+      set(ref(db,`biffscup/${SYNC_KEY}/config`), JSON.stringify(STATE.config)).catch(e=>console.warn(e));
+    }
+  }).catch(()=>{});
+  unsub = onValue(cupRef, snap=>{
+    firebaseReady=true; setSync('on');
+    const v=snap.val();
+    if(v) applySnapshot(v); else renderActive();
+    const cs=$("#cStatus"); if(cs) cs.textContent='● Live';
+  }, err=>{ console.warn('sync error',err); firebaseReady=false; setSync('err'); });
+}
+
+/* ============================ Event wiring ============================ */
+document.addEventListener('input', e=>{
+  const t=e.target;
+  if(t.matches('.score-inp')){
+    const ri=+t.dataset.ri, d=+t.dataset.d, side=t.dataset.score;
+    const k=rrKey(ri,d); STATE.rr[k]=STATE.rr[k]||{a:'',b:''};
+    let v=t.value.replace(/[^\d-]/g,''); STATE.rr[k][side]=v;
+  } else if(t.matches('[data-po]')){
+    const gid=t.dataset.po, side=t.dataset.side;
+    STATE.po[gid]=STATE.po[gid]||{a:'',b:''};
+    STATE.po[gid][side]=t.value.replace(/[^\d-]/g,'');
+  }
+});
+document.addEventListener('focusin', e=>{ if(e.target.matches('.score-inp,[data-po]')) inputFocused=true; });
+document.addEventListener('change', e=>{
+  const t=e.target;
+  if(t.matches('.score-inp')){
+    const ri=+t.dataset.ri, d=+t.dataset.d; pushRR(ri,d); toast('Score saved'); flushRender();
+  } else if(t.matches('[data-po]')){
+    pushPO(t.dataset.po); toast('Score saved'); flushRender();
+  } else if(t.matches('[data-team]')){
+    const id=t.dataset.team; const tm=STATE.config.teams.find(x=>x.id===id); if(tm){ tm.name=t.value; pushConfig(); toast('Team updated'); }
+  } else if(t.matches('[data-time]')){
+    const ri=+t.dataset.time; STATE.config.rounds[ri].time=t.value; pushConfig(); toast('Time updated');
+  } else if(t.matches('.tsel')){
+    const row=t.closest('.game'); const ri=+row.dataset.ri, d=+row.dataset.d, side=t.dataset.side;
+    const g=STATE.config.rounds[ri].games.find(x=>x.d===d); if(g){ g[side]=t.value; pushConfig(); toast('Matchup updated'); }
+  }
+});
+document.addEventListener('focusout', e=>{
+  if(e.target.matches('.score-inp,[data-po]')){ inputFocused=false; if(pendingRender){ pendingRender=false; renderActive(); } }
+});
+function flushRender(){ // re-render soon so badges/standings reflect the change (but not while typing in another field)
+  setTimeout(()=>{ if(!inputFocused) renderActive(); },10);
+}
+
+// Delegated clicks
+document.addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.id==='editToggle'){ editMode=!editMode; renderSchedule(); }
+  else if(b.id==='keySave'){
+    const v=$("#keyInput").value.trim(); if(!v) return;
+    SYNC_KEY=v; try{localStorage.setItem('biffscup_key',v);}catch(e){} saveCache(); connect(); toast('Connecting…');
+  }
+  else if(b.id==='detSave'){
+    STATE.config.title=$("#titleInput").value.trim()||"Biff's Cup 2026";
+    STATE.config.sub=$("#subInput").value.trim();
+    pushConfig(); renderActive(); toast('Saved');
+  }
+  else if(b.id==='resetScores'){
+    if(confirm('Clear ALL entered scores for everyone on this board? The schedule and teams stay.')){
+      STATE.rr={}; STATE.po={}; pushAll(); renderActive(); toast('Scores cleared');
+    }
+  }
+  else if(b.id==='resetAll'){
+    if(confirm('Restore the original schedule, team names and time slots? Entered scores are kept.')){
+      STATE.config.teams=JSON.parse(JSON.stringify(DEFAULT_TEAMS));
+      STATE.config.rounds=JSON.parse(JSON.stringify(DEFAULT_ROUNDS));
+      STATE.config.poMeta=JSON.parse(JSON.stringify(DEFAULT_PO_META));
+      pushConfig(); renderActive(); toast('Schedule restored');
+    }
+  }
+});
+
+// Tabs
+document.querySelectorAll('nav.tabs button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    activeTab=btn.dataset.tab;
+    document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.toggle('active',x===btn));
+    ['schedule','standings','playoffs','settings'].forEach(t=>{
+      $("#tab-"+t).classList.toggle('hide', t!==activeTab);
+    });
+    if(activeTab!=='schedule') editMode=false;
+    renderActive();
+  });
+});
+
+// Theme
+const themeBtn=$("#themeBtn");
+function applyTheme(t){ document.documentElement.setAttribute('data-theme',t); themeBtn.textContent = t==='dark'?'☀':'☾'; try{localStorage.setItem('biffscup_theme',t);}catch(e){} }
+themeBtn.addEventListener('click',()=>{ const cur=document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light'; applyTheme(cur==='dark'?'light':'dark'); });
+(function initTheme(){ let t='light'; try{t=localStorage.getItem('biffscup_theme')||'light';}catch(e){} applyTheme(t); })();
+
+/* ============================ Boot ============================ */
+loadCache();
+renderActive();
+try{
+  const app=initializeApp(firebaseConfig);
+  db=getDatabase(app);
+  setSync('off');
+  connect();
+}catch(e){ console.warn('Firebase init failed — local only',e); firebaseReady=false; setSync('err'); }
+</script>
+</body>
+</html>
