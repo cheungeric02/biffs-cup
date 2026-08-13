@@ -162,6 +162,38 @@
   .pin{flex:1;max-width:160px;text-align:center;letter-spacing:.5em;font-size:1.5rem;font-weight:800;padding:12px 10px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
   .pin:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,174,109,.18)}
   .pinerr{color:var(--loss);font-size:.8rem;font-weight:700;margin-top:10px}
+  /* Roles / confirmation UI */
+  .rolechip{font-size:.66rem;font-weight:800;padding:4px 9px;border-radius:999px;letter-spacing:.2px;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+  .rolechip:empty{display:none}
+  .rolechip.admin{background:rgba(255,255,255,.22);color:var(--accent-ink)}
+  .rolechip.capt{background:rgba(255,255,255,.22);color:var(--accent-ink)}
+  .score-final{width:52px;text-align:center;font-weight:800;font-size:1rem;padding:6px 4px;border:1.5px solid transparent;border-radius:9px;background:var(--panel2);color:var(--ink);display:inline-block}
+  .statusline{grid-column:1 / -1;margin-top:2px}
+  .b-conf{background:rgba(19,122,63,.15);color:var(--win)}
+  .b-pending{background:rgba(200,160,46,.18);color:var(--gold)}
+  .b-disputed{background:rgba(178,59,59,.15);color:var(--loss)}
+  .capbox{align-items:stretch!important;min-width:150px}
+  .capbox .scoreline .cap-inp,.capbox .scoreline .adm-inp{width:52px;text-align:center;font-weight:800;font-size:1rem;padding:6px 4px;border:1.5px solid var(--accent);border-radius:9px;background:var(--bg);color:var(--ink)}
+  .cap-inp:focus,.adm-inp:focus{outline:none;box-shadow:0 0 0 3px rgba(47,174,109,.18)}
+  .btn.sm{padding:6px 10px;font-size:.76rem;border-radius:9px}
+  .admbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+  .capmsg{font-size:.68rem;color:var(--muted);line-height:1.4;margin-top:4px;max-width:190px}
+  .capmsg.ok{color:var(--win)} .capmsg.warn{color:var(--loss);font-weight:700}
+  .lnk{background:none;border:none;color:var(--accent);font-weight:800;font-size:.68rem;cursor:pointer;padding:0 4px;text-decoration:underline}
+  .admacc{margin-top:3px;display:flex;gap:4px;flex-wrap:wrap}
+  .filterwrap{display:flex;align-items:center;gap:6px;font-size:.9rem}
+  .filter-sel{padding:7px 9px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-weight:700;font-size:.85rem;max-width:60vw}
+  .filter-sel:focus{outline:none;border-color:var(--accent)}
+  .rolehint{background:var(--chip);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:.8rem;margin-bottom:12px}
+  .codelist{display:flex;flex-direction:column;gap:6px}
+  .coderow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)}
+  .coderow:last-child{border-bottom:none}
+  .coderow .cn{flex:1;min-width:0;font-weight:650;font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .coderow .cc{font-weight:800;background:var(--chip);color:var(--accent);padding:3px 8px;border-radius:8px;font-size:.82rem;letter-spacing:.5px}
+  .po-in{width:46px;text-align:center;font-weight:800;padding:5px 3px;border:1.5px solid var(--accent);border-radius:8px;background:var(--bg);color:var(--ink)}
+  .po-score{min-width:30px;text-align:center;font-weight:800;font-size:1rem;color:var(--ink)}
+  .po-score.dim{color:var(--muted)}
+  .po-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
   .hide{display:none!important}
   .savenote{position:fixed;bottom:16px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:.8rem;font-weight:700;opacity:0;transition:all .25s;z-index:50;pointer-events:none}
   .savenote.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -190,6 +222,7 @@
         </div>
       </div>
       <div class="hbtns">
+        <span class="rolechip" id="roleChip" title="Your access"></span>
         <div class="synced" id="syncPill" title="Live sync status"><span class="dot" id="syncDot"></span><span class="lbl" id="syncLbl">…</span></div>
         <button class="iconbtn" id="themeBtn" title="Toggle theme">☾</button>
       </div>
@@ -198,7 +231,7 @@
       <button data-tab="schedule" class="active">Schedule</button>
       <button data-tab="standings">Standings</button>
       <button data-tab="playoffs">Playoffs</button>
-      <button data-tab="settings">⚙</button>
+      <button data-tab="settings" title="Sign in / account">👤</button>
     </nav>
   </header>
 
@@ -270,17 +303,20 @@ let STATE = {
   config:{ title:"Biff's Cup 2026", sub:"Round Robin & Playoffs",
            teams:JSON.parse(JSON.stringify(DEFAULT_TEAMS)),
            rounds:JSON.parse(JSON.stringify(DEFAULT_ROUNDS)),
-           poMeta:JSON.parse(JSON.stringify(DEFAULT_PO_META)) },
-  rr:{},   // { "<round>-<diamond>": {a:Number,b:Number} }
-  po:{}    // { qf1:{a,b}, ... }
+           poMeta:JSON.parse(JSON.stringify(DEFAULT_PO_META)),
+           codes:{}, adminPin:"1234" },
+  subs:{},       // { gid: { teamId: {a,b,ts} } }  — each captain's reported full score
+  confirmed:{}   // { gid: {a,b,ts,by} }  — locked official score
 };
 let SYNC_KEY = "biffs-cup-2026";
-const ADMIN_PIN = "1234";
-let settingsUnlocked = false;
-try{ if(sessionStorage.getItem('biffscup_admin')==='1') settingsUnlocked=true; }catch(e){}
+const DEFAULT_ADMIN_PIN = "1234";
+// Roles: 'public' | 'captain' | 'admin'
+let role="public", captainTeam=null;
+try{ const r=JSON.parse(sessionStorage.getItem('biffscup_role')||'null'); if(r&&r.role){ role=r.role; captainTeam=r.team||null; } }catch(e){}
 let db=null, cupRef=null, firebaseReady=false, applyingRemote=false, editMode=false;
 let activeTab="schedule";
 let inputFocused=false, pendingRender=false;
+let teamFilter="all";  // team id or 'all' for the schedule filter
 
 /* ============================ Helpers ============================ */
 const $ = s=>document.querySelector(s);
@@ -291,8 +327,67 @@ function teamName(id){ const t=STATE.config.teams.find(x=>x.id===id); return t?t
 // data is preserved, while letting the displayed diamond number be edited freely.
 function rrKey(ri,pos){ return ri+"-"+(pos+1); }
 function num(v){ if(v===''||v===null||v===undefined) return null; const n=Number(v); return Number.isFinite(n)?n:null; }
+function now(){ return Date.now(); }
 
-function toast(msg){ const n=$("#savenote"); n.textContent=msg||"Saved"; n.classList.add("show"); clearTimeout(n._t); n._t=setTimeout(()=>n.classList.remove("show"),1200); }
+function toast(msg){ const n=$("#savenote"); n.textContent=msg||"Saved"; n.classList.add("show"); clearTimeout(n._t); n._t=setTimeout(()=>n.classList.remove("show"),1400); }
+
+/* ---- Roles ---- */
+function isAdmin(){ return role==='admin'; }
+function isCaptainOf(teamId){ return role==='captain' && captainTeam===teamId; }
+function adminPin(){ return (STATE.config && STATE.config.adminPin) || DEFAULT_ADMIN_PIN; }
+function setRole(r,team){ role=r; captainTeam=team||null; try{ sessionStorage.setItem('biffscup_role', JSON.stringify({role:r,team:captainTeam})); }catch(e){} }
+function signOut(){ role='public'; captainTeam=null; try{ sessionStorage.removeItem('biffscup_role'); }catch(e){} }
+
+/* ---- Captain codes ---- */
+function genCode(name){
+  const clean=(name||'TEAM').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5)||'TEAM';
+  let n=''; for(let i=0;i<4;i++) n+=Math.floor(Math.random()*10);
+  return clean+'-'+n;
+}
+function ensureCodes(){
+  STATE.config.codes=STATE.config.codes||{};
+  let changed=false;
+  STATE.config.teams.forEach(t=>{ if(!STATE.config.codes[t.id]){ STATE.config.codes[t.id]=genCode(t.name); changed=true; } });
+  if(!STATE.config.adminPin){ STATE.config.adminPin=DEFAULT_ADMIN_PIN; changed=true; }
+  return changed;
+}
+function teamForCode(code){
+  const c=(code||'').trim().toUpperCase();
+  if(!c) return null;
+  const codes=STATE.config.codes||{};
+  for(const t of STATE.config.teams){ if((codes[t.id]||'').toUpperCase()===c) return t.id; }
+  return null;
+}
+
+/* ---- Game identity + status ---- */
+function rrGid(ri,pos){ return "rr-"+ri+"-"+pos; }
+function subOf(gid,teamId){ return teamId ? ((STATE.subs[gid]||{})[teamId]||null) : null; }
+function hasScore(o){ return !!o && num(o.a)!==null && num(o.b)!==null; }
+// Returns {state:'confirmed'|'disputed'|'pending'|'none', ...}
+function gameStatus(gid,aId,bId){
+  const c=STATE.confirmed[gid];
+  if(hasScore(c)) return {state:'confirmed', a:num(c.a), b:num(c.b), by:c.by||'admin'};
+  const sA=subOf(gid,aId), sB=subOf(gid,bId);
+  const hA=hasScore(sA), hB=hasScore(sB);
+  if(hA&&hB){
+    if(num(sA.a)===num(sB.a)&&num(sA.b)===num(sB.b)) return {state:'confirmed', a:num(sA.a), b:num(sA.b), by:'match', auto:true};
+    return {state:'disputed', subA:sA, subB:sB};
+  }
+  if(hA||hB) return {state:'pending', who:hA?aId:bId, sub:hA?sA:sB};
+  return {state:'none'};
+}
+function statusBadge(st){
+  if(st.state==='confirmed') return '<span class="badge b-conf">CONFIRMED&nbsp;🔒</span>';
+  if(st.state==='pending')  return '<span class="badge b-pending">PENDING&nbsp;1/2</span>';
+  if(st.state==='disputed') return '<span class="badge b-disputed">DISPUTED</span>';
+  return '<span class="badge b-none">AWAITING</span>';
+}
+// Result badges (WIN/LOSS/TIE) for a confirmed score
+function resultBadges(a,b){
+  if(a>b) return ['<span class="badge b-w">WIN</span>','<span class="badge b-l">LOSS</span>'];
+  if(b>a) return ['<span class="badge b-l">LOSS</span>','<span class="badge b-w">WIN</span>'];
+  return ['<span class="badge b-t">TIE</span>','<span class="badge b-t">TIE</span>'];
+}
 
 /* ============================ Standings ============================ */
 function computeStandings(){
@@ -301,8 +396,9 @@ function computeStandings(){
   let entered=0, total=0;
   STATE.config.rounds.forEach((r,ri)=>r.games.forEach((g,idx)=>{
     total++;
-    const sc=STATE.rr[rrKey(ri,idx)]; if(!sc) return;
-    const a=num(sc.a), b=num(sc.b); if(a===null||b===null) return;
+    const st=gameStatus(rrGid(ri,idx), g.a, g.b);
+    if(st.state!=='confirmed') return;
+    const a=st.a, b=st.b;
     entered++;
     const A=s[g.a], B=s[g.b]; if(!A||!B) return;
     A.gp++;B.gp++; A.rf+=a;A.ra+=b; B.rf+=b;B.ra+=a;
@@ -320,18 +416,69 @@ function computeStandings(){
 function teamOptions(sel){
   return STATE.config.teams.map(t=>`<option value="${t.id}" ${t.id===sel?'selected':''}>${esc(t.name)}</option>`).join('');
 }
-function gameRow(ri,g,idx){
-  const sc=STATE.rr[rrKey(ri,idx)]||{};
-  const a=num(sc.a), b=num(sc.b);
-  const dval = (g.d===''||g.d==null)?'':g.d;
-  let badgeA='<span class="badge b-none">—</span>', badgeB='<span class="badge b-none">—</span>';
-  let winA=false, winB=false;
-  if(a!==null&&b!==null){
-    if(a>b){badgeA='<span class="badge b-w">WIN</span>';badgeB='<span class="badge b-l">LOSS</span>';winA=true;}
-    else if(b>a){badgeA='<span class="badge b-l">LOSS</span>';badgeB='<span class="badge b-w">WIN</span>';winB=true;}
-    else{badgeA='<span class="badge b-t">TIE</span>';badgeB='<span class="badge b-t">TIE</span>';}
+/* ---- Score cell (role-aware): returns the .scorebox for a game ---- */
+function finalLine(val,badge){ return `<div class="scoreline"><span class="score-final">${val}</span>${badge||''}</div>`; }
+function confirmedCell(st){
+  const [ba,bb]=resultBadges(st.a,st.b);
+  return `<div class="scorebox">${finalLine(st.a,ba)}${finalLine(st.b,bb)}<div class="statusline">${statusBadge(st)}</div></div>`;
+}
+function publicScoreCell(st){
+  if(st.state==='confirmed') return confirmedCell(st);
+  return `<div class="scorebox">${finalLine('–','')}${finalLine('–','')}<div class="statusline">${statusBadge(st)}</div></div>`;
+}
+function captainScoreCell(gid,aId,bId,st){
+  if(st.state==='confirmed') return confirmedCell(st);
+  const mine=subOf(gid,captainTeam);
+  const va=(mine&&mine.a!=null)?mine.a:'';
+  const vb=(mine&&mine.b!=null)?mine.b:'';
+  let msg;
+  if(st.state==='disputed') msg=`<div class="capmsg warn">⚠ Doesn't match the other team yet — re-check the final and resubmit, or ask the admin.</div>`;
+  else if(st.state==='pending') msg = hasScore(mine)
+      ? `<div class="capmsg ok">✓ Submitted. Waiting for the other team to confirm.</div>`
+      : `<div class="capmsg">The other team submitted. Enter your final score to confirm.</div>`;
+  else msg=`<div class="capmsg">Both captains must submit matching scores to confirm.</div>`;
+  return `<div class="scorebox capbox">
+    <div class="scoreline"><input class="cap-inp" inputmode="numeric" data-cap="a" data-gid="${gid}" value="${va}" placeholder="–"></div>
+    <div class="scoreline"><input class="cap-inp" inputmode="numeric" data-cap="b" data-gid="${gid}" value="${vb}" placeholder="–"></div>
+    <button class="btn sm" data-submit="${gid}">${hasScore(mine)?'Update':'Submit'}</button>
+    ${msg}
+  </div>`;
+}
+function adminScoreCell(gid,aId,bId,st){
+  const conf=STATE.confirmed[gid];
+  const va=hasScore(conf)?num(conf.a):'';
+  const vb=hasScore(conf)?num(conf.b):'';
+  const sA=subOf(gid,aId), sB=subOf(gid,bId);
+  let info='';
+  if(hasScore(sA)||hasScore(sB)){
+    const fa=hasScore(sA)?`${teamName(aId)} ${num(sA.a)}–${num(sA.b)}`:`${teamName(aId)} —`;
+    const fb=hasScore(sB)?`${teamName(bId)} ${num(sB.a)}–${num(sB.b)}`:`${teamName(bId)} —`;
+    info=`<div class="capmsg ${st.state==='disputed'?'warn':''}">Reports: ${esc(fa)} · ${esc(fb)}`+
+      (st.state==='disputed'?`<div class="admacc"><button class="lnk" data-acc="${gid}" data-va="${num(sA.a)}" data-vb="${num(sA.b)}">use ${esc(teamName(aId))}</button><button class="lnk" data-acc="${gid}" data-va="${num(sB.a)}" data-vb="${num(sB.b)}">use ${esc(teamName(bId))}</button></div>`:'')+
+      `</div>`;
   }
-  if(editMode){
+  return `<div class="scorebox capbox">
+    <div class="scoreline"><input class="adm-inp" inputmode="numeric" data-adm="a" data-gid="${gid}" value="${va}" placeholder="–"></div>
+    <div class="scoreline"><input class="adm-inp" inputmode="numeric" data-adm="b" data-gid="${gid}" value="${vb}" placeholder="–"></div>
+    <div class="admbtns"><button class="btn sm" data-admsave="${gid}">${st.state==='confirmed'?'Update 🔒':'Confirm'}</button>${st.state==='confirmed'?`<button class="btn ghost sm" data-admclear="${gid}">Clear</button>`:''}</div>
+    <div class="statusline">${statusBadge(st)}</div>
+    ${info}
+  </div>`;
+}
+function scoreCell(gid,aId,bId,enabled){
+  const st=gameStatus(gid,aId,bId);
+  if(isAdmin()) return adminScoreCell(gid,aId,bId,st);
+  if(enabled!==false && (isCaptainOf(aId)||isCaptainOf(bId))) return captainScoreCell(gid,aId,bId,st);
+  return publicScoreCell(st);
+}
+
+function gameRow(ri,g,idx){
+  const gid=rrGid(ri,idx);
+  const st=gameStatus(gid,g.a,g.b);
+  const dval=(g.d===''||g.d==null)?'':g.d;
+  let winA=false,winB=false;
+  if(st.state==='confirmed'){ if(st.a>st.b)winA=true; else if(st.b>st.a)winB=true; }
+  if(editMode && isAdmin()){
     return `<div class="game" data-ri="${ri}" data-pos="${idx}">
       <div class="dcol"><span class="dl">Diamond</span>
         <input class="dnum-edit" inputmode="numeric" data-diamond value="${esc(dval)}" placeholder="#" title="Diamond number">
@@ -350,37 +497,34 @@ function gameRow(ri,g,idx){
       <div class="vs">VS</div>
       <div class="team-line"><span class="tname ${winB?'winr':''}">${esc(teamName(g.b))}</span></div>
     </div>
-    <div class="scorebox">
-      <div class="scoreline">
-        <input class="score-inp" inputmode="numeric" data-score="a" data-ri="${ri}" data-pos="${idx}" value="${a===null?'':a}" placeholder="–">
-        ${badgeA}
-      </div>
-      <div class="scoreline">
-        <input class="score-inp" inputmode="numeric" data-score="b" data-ri="${ri}" data-pos="${idx}" value="${b===null?'':b}" placeholder="–">
-        ${badgeB}
-      </div>
-    </div>
+    ${scoreCell(gid,g.a,g.b,true)}
   </div>`;
 }
 function renderSchedule(){
   const el=$("#tab-schedule");
+  const canEdit=isAdmin();
+  const filt=`<select class="filter-sel" id="teamFilter"><option value="all"${teamFilter==='all'?' selected':''}>All teams</option>`+
+    STATE.config.teams.map(t=>`<option value="${t.id}"${teamFilter===t.id?' selected':''}>${esc(t.name)}</option>`).join('')+`</select>`;
   let html=`<div class="toolbar">
-      <span class="pill">18 teams · 6 diamonds · each plays twice</span>
+      <label class="filterwrap">🔎 ${filt}</label>
       <span class="spacer"></span>
-      <button class="btn ${editMode?'':'ghost'}" id="editToggle">${editMode?'✓ Done editing':'✎ Edit schedule'}</button>
+      ${canEdit?`<button class="btn ${editMode?'':'ghost'}" id="editToggle">${editMode?'✓ Done':'✎ Edit'}</button>`:''}
     </div>`;
-  if(editMode){
-    html+=`<div class="hint">Rename teams below (e.g. fill in "TBD"), swap matchups with the dropdowns, set each game's <b>diamond number</b>, or edit the time slots. Changes sync to everyone.</div>`;
+  if(role==='captain') html+=`<div class="rolehint">👤 Signed in as captain of <b>${esc(teamName(captainTeam))}</b> — you can submit scores on your team's games only.</div>`;
+  if(editMode && canEdit){
+    html+=`<div class="hint">Rename teams (fill in "TBD"), swap matchups, set each <b>diamond number</b>, or edit the time slots. Changes sync to everyone.</div>`;
     html+=`<div class="card"><h2>Teams</h2><div class="pad"><div class="teamedit">`+
       STATE.config.teams.map((t,i)=>`<div class="row"><span class="n">${i+1}</span><input class="tinp" data-team="${t.id}" value="${esc(t.name)}"></div>`).join('')+
       `</div></div></div>`;
   }
   STATE.config.rounds.forEach((r,ri)=>{
+    const games=r.games.map((g,idx)=>({g,idx})).filter(o=> teamFilter==='all' || o.g.a===teamFilter || o.g.b===teamFilter);
+    if(!games.length) return;
     html+=`<div class="card"><h2>Round ${ri+1} <span class="time">${
-      editMode?`<input class="time-edit" data-time="${ri}" value="${esc(r.time)}">`:esc(r.time)
+      (editMode&&canEdit)?`<input class="time-edit" data-time="${ri}" value="${esc(r.time)}">`:esc(r.time)
     }</span></h2><div class="pad">`+
-      `<div class="ghead"><span>◆ Diamond</span><span>Matchup</span><span>${editMode?'':'Score'}</span></div>`+
-      r.games.map((g,idx)=>gameRow(ri,g,idx)).join('')+
+      `<div class="ghead"><span>◆ Diamond</span><span>Matchup</span><span>${(editMode&&canEdit)?'':'Score'}</span></div>`+
+      games.map(o=>gameRow(ri,o.g,o.idx)).join('')+
     `</div></div>`;
   });
   el.innerHTML=html;
@@ -392,9 +536,9 @@ function renderStandings(){
   const {list,entered,total}=computeStandings();
   let html='';
   if(entered<total){
-    html+=`<div class="provisional">⚠ Provisional — ${entered} of ${total} round-robin games scored. Seeds update live as scores come in.</div>`;
+    html+=`<div class="provisional">⚠ Provisional — ${entered} of ${total} round-robin games confirmed. Seeds update live as scores are confirmed.</div>`;
   }
-  html+=`<div class="card"><h2>Standings <span class="time">${entered}/${total} games</span></h2>
+  html+=`<div class="card"><h2>Standings <span class="time">${entered}/${total} confirmed</span></h2>
     <table class="stand"><thead><tr>
       <th>#</th><th style="text-align:left">Team</th><th>GP</th><th class="hide-sm">W</th><th class="hide-sm">L</th><th class="hide-sm">T</th><th>Pts</th><th>Diff</th>
     </tr></thead><tbody>`;
@@ -418,82 +562,94 @@ function renderStandings(){
 }
 
 /* ============================ Rendering: Playoffs ============================ */
-function poScore(gid){ const s=STATE.po[gid]||{}; return {a:num(s.a),b:num(s.b)}; }
-function poWinner(gid){ const {a,b}=poScore(gid); if(a===null||b===null||a===b) return null; return a>b?'a':'b'; }
-function poTeamRow(gid,side,teamId,seedNo){
-  const {a,b}=poScore(gid);
-  const w=poWinner(gid);
-  const isWin = w===side;
-  const dim = !teamId;
-  const val = side==='a'? (a===null?'':a) : (b===null?'':b);
-  return `<div class="po-team ${dim?'dim':''}">
-      <span class="sd">${seedNo||'–'}</span>
-      <span class="nm ${isWin?'win':''}">${teamId?esc(teamName(teamId)):'TBD'}</span>
-      <input inputmode="numeric" data-po="${gid}" data-side="${side}" value="${val}" placeholder="–" ${teamId?'':'disabled'}>
-    </div>`;
+function poWinner(gid,aId,bId){ const st=gameStatus(gid,aId,bId); if(st.state!=='confirmed') return null; if(st.a>st.b) return 'a'; if(st.b>st.a) return 'b'; return null; }
+function poScoreSlot(gid,side,teamId,st,mode){
+  if(st.state==='confirmed'){ return `<span class="po-score">${side==='a'?st.a:st.b}</span>`; }
+  if(mode==='captain'){ const mine=subOf(gid,captainTeam); const v=(mine&&(side==='a'?mine.a:mine.b)!=null)?(side==='a'?mine.a:mine.b):''; return `<input class="cap-inp po-in" inputmode="numeric" data-cap="${side}" data-gid="${gid}" value="${v}" placeholder="–"${teamId?'':' disabled'}>`; }
+  if(mode==='admin'){ const c=STATE.confirmed[gid]; const v=hasScore(c)?(side==='a'?num(c.a):num(c.b)):''; return `<input class="adm-inp po-in" inputmode="numeric" data-adm="${side}" data-gid="${gid}" value="${v}" placeholder="–"${teamId?'':' disabled'}>`; }
+  return `<span class="po-score dim">–</span>`;
 }
-function poGame(gid,label,aId,aSeed,bId,bSeed){
-  return `<div class="po-game">
-    <div class="lbl">${label}</div>
-    ${poTeamRow(gid,'a',aId,aSeed)}
-    ${poTeamRow(gid,'b',bId,bSeed)}
-  </div>`;
+function poGame(gid,label,aId,aSeed,bId,bSeed,enabled){
+  const st=gameStatus(gid,aId,bId);
+  const amCaptain = enabled!==false && (isCaptainOf(aId)||isCaptainOf(bId));
+  const mode = isAdmin()?'admin':(amCaptain?'captain':'public');
+  const w = st.state==='confirmed' ? (st.a>st.b?'a':(st.b>st.a?'b':null)) : null;
+  const rowA=`<div class="po-team ${aId?'':'dim'}"><span class="sd">${aSeed||'–'}</span><span class="nm ${w==='a'?'win':''}">${aId?esc(teamName(aId)):'TBD'}</span>${poScoreSlot(gid,'a',aId,st,mode)}</div>`;
+  const rowB=`<div class="po-team ${bId?'':'dim'}"><span class="sd">${bSeed||'–'}</span><span class="nm ${w==='b'?'win':''}">${bId?esc(teamName(bId)):'TBD'}</span>${poScoreSlot(gid,'b',bId,st,mode)}</div>`;
+  let foot;
+  if(enabled===false){ foot=`<div class="po-foot"><span class="capmsg">Awaiting previous round</span></div>`; }
+  else if(mode==='captain'){
+    const mine=subOf(gid,captainTeam);
+    let msg;
+    if(st.state==='disputed') msg=`<span class="capmsg warn">⚠ Doesn't match the other team yet.</span>`;
+    else if(st.state==='pending') msg=hasScore(mine)?`<span class="capmsg ok">✓ Submitted — waiting for other team.</span>`:`<span class="capmsg">Other team submitted — enter yours.</span>`;
+    else msg=`<span class="capmsg">Both captains must submit matching scores.</span>`;
+    foot=`<div class="po-foot"><button class="btn sm" data-submit="${gid}">${hasScore(mine)?'Update':'Submit'}</button>${statusBadge(st)}${msg}</div>`;
+  } else if(mode==='admin'){
+    const sA=subOf(gid,aId), sB=subOf(gid,bId);
+    let info='';
+    if(hasScore(sA)||hasScore(sB)){
+      const fa=hasScore(sA)?`${teamName(aId)} ${num(sA.a)}–${num(sA.b)}`:`${teamName(aId)} —`;
+      const fb=hasScore(sB)?`${teamName(bId)} ${num(sB.a)}–${num(sB.b)}`:`${teamName(bId)} —`;
+      info=`<span class="capmsg ${st.state==='disputed'?'warn':''}">Reports: ${esc(fa)} · ${esc(fb)}${st.state==='disputed'?` <button class="lnk" data-acc="${gid}" data-va="${num(sA.a)}" data-vb="${num(sA.b)}">use ${esc(teamName(aId))}</button><button class="lnk" data-acc="${gid}" data-va="${num(sB.a)}" data-vb="${num(sB.b)}">use ${esc(teamName(bId))}</button>`:''}</span>`;
+    }
+    foot=`<div class="po-foot"><button class="btn sm" data-admsave="${gid}">${st.state==='confirmed'?'Update 🔒':'Confirm'}</button>${st.state==='confirmed'?`<button class="btn ghost sm" data-admclear="${gid}">Clear</button>`:''}${statusBadge(st)}${info}</div>`;
+  } else {
+    foot=`<div class="po-foot">${statusBadge(st)}</div>`;
+  }
+  return `<div class="po-game"><div class="lbl">${label}</div>${rowA}${rowB}${foot}</div>`;
 }
 function renderPlayoffs(){
   const el=$("#tab-playoffs");
   const {list,entered,total}=computeStandings();
   const seed=n=>list[n-1]; // 1-based
   const meta=STATE.config.poMeta||DEFAULT_PO_META;
+  const rrDone = total>0 && entered===total;
 
   let html='';
-  if(entered<total){
-    html+=`<div class="provisional">⚠ Seeding is provisional — ${entered} of ${total} round-robin games scored. The bracket fills in from live standings.</div>`;
+  if(!rrDone){
+    html+=`<div class="provisional">⚠ Seeding is provisional — ${entered} of ${total} round-robin games confirmed. Playoff score entry unlocks once the round robin is fully confirmed.</div>`;
   }
 
-  // Quarter finals: 1v8, 2v7, 3v6, 4v5
   const qfPairs=[[1,8],[2,7],[3,6],[4,5]];
   const qfIds=['qf1','qf2','qf3','qf4'];
   html+=`<div class="po-round"><div class="rh">🏆 Quarter Finals <span class="tm">${esc(meta.qfTime)}</span></div><div class="po-grid qf">`;
   qfPairs.forEach((p,i)=>{
     const hi=seed(p[0]), lo=seed(p[1]);
-    html+=poGame(qfIds[i],`<span class="dchip">◆ Diamond ${i+1}</span> Seed ${p[0]} vs ${p[1]}`, hi?hi.id:null, p[0], lo?lo.id:null, p[1]);
+    html+=poGame(qfIds[i],`<span class="dchip">◆ Diamond ${i+1}</span> Seed ${p[0]} vs ${p[1]}`, hi?hi.id:null, p[0], lo?lo.id:null, p[1], rrDone);
   });
   html+=`</div></div>`;
 
-  // Determine QF winners (with their seeds), reseed
   const qfWinners=[];
   qfIds.forEach((gid,i)=>{
-    const w=poWinner(gid);
-    if(w){ const [hs,ls]=qfPairs[i]; const sd = w==='a'?hs:ls; const tm=seed(sd); if(tm) qfWinners.push({seed:sd, id:tm.id}); }
+    const [hs,ls]=qfPairs[i]; const hi=seed(hs), lo=seed(ls);
+    const w=poWinner(gid, hi?hi.id:null, lo?lo.id:null);
+    if(w){ const sd=w==='a'?hs:ls; const tm=seed(sd); if(tm) qfWinners.push({seed:sd,id:tm.id}); }
   });
   qfWinners.sort((x,y)=>x.seed-y.seed);
-  const allQfDone = qfWinners.length===4;
+  const allQfDone=qfWinners.length===4;
 
-  // Semi finals: SF1 = best vs worst advancing seed; SF2 = two middle
   let sf1a=null,sf1b=null,sf2a=null,sf2b=null,sf1as,sf1bs,sf2as,sf2bs;
   if(allQfDone){
-    sf1a=qfWinners[0].id; sf1as=qfWinners[0].seed;
-    sf1b=qfWinners[3].id; sf1bs=qfWinners[3].seed;
-    sf2a=qfWinners[1].id; sf2as=qfWinners[1].seed;
-    sf2b=qfWinners[2].id; sf2bs=qfWinners[2].seed;
+    sf1a=qfWinners[0].id; sf1as=qfWinners[0].seed; sf1b=qfWinners[3].id; sf1bs=qfWinners[3].seed;
+    sf2a=qfWinners[1].id; sf2as=qfWinners[1].seed; sf2b=qfWinners[2].id; sf2bs=qfWinners[2].seed;
   }
   html+=`<div class="po-round"><div class="rh">🥎 Semi Finals <span class="tm">${esc(meta.sfTime)}</span></div><div class="po-grid sf">`;
-  html+=poGame('sf1','<span class="dchip">◆ Diamond 1</span> Highest vs lowest seed', sf1a, sf1as, sf1b, sf1bs);
-  html+=poGame('sf2','<span class="dchip">◆ Diamond 2</span> Two middle seeds', sf2a, sf2as, sf2b, sf2bs);
+  html+=poGame('sf1','<span class="dchip">◆ Diamond 1</span> Highest vs lowest seed', sf1a, sf1as, sf1b, sf1bs, allQfDone);
+  html+=poGame('sf2','<span class="dchip">◆ Diamond 2</span> Two middle seeds', sf2a, sf2as, sf2b, sf2bs, allQfDone);
   html+=`</div></div>`;
 
-  // Final
   let fa=null,fb=null,fas,fbs;
-  const w1=poWinner('sf1'), w2=poWinner('sf2');
-  if(allQfDone&&w1){ fa = w1==='a'?sf1a:sf1b; fas = w1==='a'?sf1as:sf1bs; }
-  if(allQfDone&&w2){ fb = w2==='a'?sf2a:sf2b; fbs = w2==='a'?sf2as:sf2bs; }
+  const w1=poWinner('sf1',sf1a,sf1b), w2=poWinner('sf2',sf2a,sf2b);
+  if(allQfDone&&w1){ fa=w1==='a'?sf1a:sf1b; fas=w1==='a'?sf1as:sf1bs; }
+  if(allQfDone&&w2){ fb=w2==='a'?sf2a:sf2b; fbs=w2==='a'?sf2as:sf2bs; }
+  const finalReady=!!(fa&&fb);
   html+=`<div class="po-round"><div class="rh">👑 Championship <span class="tm">${esc(meta.finalTime)}</span></div><div class="po-grid" style="grid-template-columns:1fr">`;
-  html+=poGame('final','<span class="dchip">◆ Diamond TBD</span> Biff\'s Cup Final', fa, fas, fb, fbs);
+  html+=poGame('final','<span class="dchip">◆ Diamond TBD</span> Biff\'s Cup Final', fa, fas, fb, fbs, finalReady);
   html+=`</div></div>`;
 
-  // Champion
-  const wf=poWinner('final');
-  if(wf){ const champId = wf==='a'?fa:fb;
+  const wf=poWinner('final',fa,fb);
+  if(wf){ const champId=wf==='a'?fa:fb;
     html+=`<div class="champ"><div class="t">🏆 BIFF'S CUP CHAMPION</div><div class="n">${esc(teamName(champId))}</div></div>`;
   } else {
     html+=`<div class="champ empty"><div class="t">CHAMPION</div><div class="n">To be crowned…</div></div>`;
@@ -504,31 +660,49 @@ function renderPlayoffs(){
 /* ============================ Rendering: Settings ============================ */
 function renderSettings(){
   const el=$("#tab-settings");
-  if(!settingsUnlocked){
+  // PUBLIC — sign in
+  if(role==='public'){
     el.innerHTML=`
-      <div class="card lockcard"><h2>🔒 Admin settings</h2><div class="pad">
-        <div class="hint">Enter the 4-digit admin PIN to manage the board (sync key, event details, resets).</div>
-        <div class="pinwrap">
-          <input id="pinInput" class="pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" value="">
-          <button class="btn" id="pinUnlock">Unlock</button>
-        </div>
-        <div class="pinerr hide" id="pinErr">Incorrect PIN — try again.</div>
+      <div class="card"><h2>🔑 Sign in</h2><div class="pad">
+        <div class="hint">Most people don't need to sign in — just browse and use the <b>team filter</b> on the Schedule tab. <b>Team captains</b> and the <b>admin</b> sign in with a code to enter scores.</div>
+        <div class="field"><label>Captain code or admin password</label>
+          <input id="codeInput" placeholder="e.g. HAWKS-4821" autocomplete="off"></div>
+        <div class="btnrow"><button class="btn" id="codeGo">Sign in</button></div>
+        <div class="pinerr hide" id="codeErr">That code wasn't recognized — check with the admin.</div>
       </div></div>`;
-    const pin=$("#pinInput"); if(pin){ pin.focus(); }
+    const ci=$("#codeInput"); if(ci) ci.focus();
     return;
   }
+  // CAPTAIN
+  if(role==='captain'){
+    const tn=teamName(captainTeam);
+    el.innerHTML=`
+      <div class="toolbar"><span class="pill">👤 Captain · ${esc(tn)}</span><span class="spacer"></span><button class="btn ghost" id="signOutBtn">Sign out</button></div>
+      <div class="card"><h2>How scoring works</h2><div class="pad hint" style="line-height:1.8">
+        • You can submit scores <b>only for ${esc(tn)}'s games</b> (Schedule &amp; Playoffs).<br>
+        • Enter the <b>full final score</b> (both teams' runs), then tap Submit.<br>
+        • When the other team submits a <b>matching</b> score, the game auto-confirms and <b>locks</b> 🔒.<br>
+        • If the two reports differ, it shows <b>Disputed</b> for the admin to resolve.<br>
+        • You can browse the whole tournament like everyone else.
+      </div></div>`;
+    return;
+  }
+  // ADMIN
+  if(ensureCodes()) pushConfig();
+  const codeRows = STATE.config.teams.map(t=>`<div class="coderow"><span class="cn">${esc(t.name)}</span><code class="cc">${esc((STATE.config.codes||{})[t.id]||'—')}</code><button class="lnk" data-regen="${t.id}">regenerate</button></div>`).join('');
   el.innerHTML=`
-    <div class="toolbar"><span class="pill">🔓 Admin unlocked</span><span class="spacer"></span><button class="btn ghost" id="lockBtn">Lock</button></div>
-    <div class="card"><h2>Live sync</h2><div class="pad">
-      <div class="field">
-        <label>Shared board key</label>
-        <input id="keyInput" value="${esc(SYNC_KEY)}">
-      </div>
-      <div class="hint">Everyone who enters the <b>same key</b> sees and updates the same scoreboard in real time. Keep the default so your whole group is in sync, or change it to start a private board.</div>
-      <div class="btnrow">
-        <button class="btn" id="keySave">Connect</button>
-        <span class="pill" id="cStatus">${firebaseReady?'● Live':'○ Local only'}</span>
-      </div>
+    <div class="toolbar"><span class="pill">🛡 Admin — full access</span><span class="spacer"></span><button class="btn ghost" id="signOutBtn">Sign out</button></div>
+
+    <div class="card"><h2>Team captain codes</h2><div class="pad">
+      <div class="hint">Email each captain their code. They enter it under <b>Sign in</b> to unlock score submission for that team only. Regenerate to invalidate an old code.</div>
+      <div class="btnrow" style="margin-bottom:10px"><button class="btn ghost" id="copyCodes">Copy all codes</button></div>
+      <div class="codelist">${codeRows}</div>
+    </div></div>
+
+    <div class="card"><h2>Admin password</h2><div class="pad">
+      <div class="field"><label>Password to sign in as admin</label><input id="admPinInput" value="${esc(adminPin())}"></div>
+      <div class="btnrow"><button class="btn" id="admPinSave">Save password</button></div>
+      <div class="hint">Default is 1234. It's a deterrent, not hard security (it lives in the page). Change it before sharing widely if you like.</div>
     </div></div>
 
     <div class="card"><h2>Event details</h2><div class="pad">
@@ -537,8 +711,14 @@ function renderSettings(){
       <div class="btnrow"><button class="btn" id="detSave">Save details</button></div>
     </div></div>
 
+    <div class="card"><h2>Live sync</h2><div class="pad">
+      <div class="field"><label>Shared board key</label><input id="keyInput" value="${esc(SYNC_KEY)}"></div>
+      <div class="hint">Everyone on the same key shares one live board. Keep the default so your whole group is in sync.</div>
+      <div class="btnrow"><button class="btn" id="keySave">Connect</button><span class="pill" id="cStatus">${firebaseReady?'● Live':'○ Local only'}</span></div>
+    </div></div>
+
     <div class="card"><h2>Data</h2><div class="pad">
-      <div class="hint">Resetting clears entered scores for everyone on this board. The schedule &amp; teams stay.</div>
+      <div class="hint">Resetting clears all submissions &amp; confirmed scores for everyone. The schedule &amp; teams stay.</div>
       <div class="btnrow">
         <button class="btn danger" id="resetScores">Reset all scores</button>
         <button class="btn ghost" id="resetAll">Restore default schedule</button>
@@ -546,10 +726,9 @@ function renderSettings(){
     </div></div>
 
     <div class="card"><h2>Scoring rules</h2><div class="pad hint" style="font-size:.82rem;line-height:1.7">
-      • Win = 3 points · Tie = 1 point · Loss = 0 points<br>
-      • Top 8 teams advance to the quarter-finals<br>
-      • Ties in points are broken by run differential from the two round-robin games<br>
-      • Enter each game's final runs; standings, seeds &amp; the bracket update automatically
+      • Win = 3 · Tie = 1 · Loss = 0 · Top 8 advance<br>
+      • Ties broken by run differential, then runs scored<br>
+      • Only <b>confirmed</b> games count toward standings &amp; seeds
     </div></div>`;
 }
 
@@ -559,6 +738,8 @@ function renderActive(){
   $("#appTitle").textContent=STATE.config.title||"Biff's Cup 2026";
   $("#appSub").textContent=STATE.config.sub||"";
   document.title=STATE.config.title||"Biff's Cup 2026";
+  const rc=$("#roleChip");
+  if(rc){ rc.className='rolechip'+(role==='admin'?' admin':role==='captain'?' capt':''); rc.textContent = role==='admin'?'🛡 Admin':role==='captain'?('👤 '+teamName(captainTeam)):''; }
   if(activeTab==="schedule") renderSchedule();
   else if(activeTab==="standings") renderStandings();
   else if(activeTab==="playoffs") renderPlayoffs();
@@ -566,40 +747,40 @@ function renderActive(){
 }
 
 /* ============================ Persistence ============================ */
-function saveCache(){ try{ localStorage.setItem('biffscup_cache', JSON.stringify({config:STATE.config,rr:STATE.rr,po:STATE.po,key:SYNC_KEY})); }catch(e){} }
+function saveCache(){ try{ localStorage.setItem('biffscup_cache', JSON.stringify({config:STATE.config,subs:STATE.subs,confirmed:STATE.confirmed,key:SYNC_KEY})); }catch(e){} }
 function loadCache(){
   try{
-    const raw=localStorage.getItem('biffscup_cache'); if(!raw) return;
-    const c=JSON.parse(raw);
-    if(c.config) STATE.config=c.config;
-    if(c.rr) STATE.rr=c.rr;
-    if(c.po) STATE.po=c.po;
-    if(c.key) SYNC_KEY=c.key;
+    const raw=localStorage.getItem('biffscup_cache'); if(raw){ const c=JSON.parse(raw);
+      if(c.config) STATE.config=c.config;
+      if(c.subs) STATE.subs=c.subs;
+      if(c.confirmed) STATE.confirmed=c.confirmed;
+      if(c.key) SYNC_KEY=c.key;
+    }
   }catch(e){}
   try{ const k=localStorage.getItem('biffscup_key'); if(k) SYNC_KEY=k; }catch(e){}
 }
-
-function pushConfig(){
-  saveCache();
-  if(firebaseReady&&cupRef){ set(ref(db,`biffscup/${SYNC_KEY}/config`), JSON.stringify(STATE.config)).catch(e=>console.warn(e)); }
+function fbSet(path,val){ if(firebaseReady){ set(ref(db,`biffscup/${SYNC_KEY}/${path}`), val).catch(e=>console.warn(e)); } }
+function pushConfig(){ saveCache(); fbSet('config', JSON.stringify(STATE.config)); }
+function setSub(gid,teamId,a,b){
+  STATE.subs[gid]=STATE.subs[gid]||{}; STATE.subs[gid][teamId]={a:num(a),b:num(b),ts:now()};
+  saveCache(); fbSet(`subs/${gid}/${teamId}`, {a:num(a),b:num(b),ts:now()});
 }
-function pushRR(ri,pos){
-  saveCache();
-  const k=rrKey(ri,pos); const sc=STATE.rr[k]||{a:'',b:''};
-  if(firebaseReady){ set(ref(db,`biffscup/${SYNC_KEY}/rr/${k}`), {a:sc.a===''||sc.a==null?null:Number(sc.a), b:sc.b===''||sc.b==null?null:Number(sc.b)}).catch(e=>console.warn(e)); }
+function setConfirmed(gid,a,b,by){
+  STATE.confirmed[gid]={a:num(a),b:num(b),ts:now(),by:by||'admin'};
+  saveCache(); fbSet(`confirmed/${gid}`, {a:num(a),b:num(b),ts:now(),by:by||'admin'});
 }
-function pushPO(gid){
-  saveCache();
-  const sc=STATE.po[gid]||{a:'',b:''};
-  if(firebaseReady){ set(ref(db,`biffscup/${SYNC_KEY}/po/${gid}`), {a:sc.a===''||sc.a==null?null:Number(sc.a), b:sc.b===''||sc.b==null?null:Number(sc.b)}).catch(e=>console.warn(e)); }
+function clearConfirmed(gid){ delete STATE.confirmed[gid]; saveCache(); fbSet(`confirmed/${gid}`, null); }
+// auto-confirm a game whose two captain submissions match
+function reconcile(gid,aId,bId){
+  if(hasScore(STATE.confirmed[gid])) return;
+  const sA=subOf(gid,aId), sB=subOf(gid,bId);
+  if(hasScore(sA)&&hasScore(sB)&&num(sA.a)===num(sB.a)&&num(sA.b)===num(sB.b)){
+    setConfirmed(gid,num(sA.a),num(sA.b),'match');
+  }
 }
-function pushAll(){
-  saveCache();
-  if(!firebaseReady) return;
-  const payload={config:JSON.stringify(STATE.config), rr:{}, po:{}};
-  Object.entries(STATE.rr).forEach(([k,v])=>payload.rr[k]={a:num(v.a),b:num(v.b)});
-  Object.entries(STATE.po).forEach(([k,v])=>payload.po[k]={a:num(v.a),b:num(v.b)});
-  set(ref(db,`biffscup/${SYNC_KEY}`), payload).catch(e=>console.warn(e));
+function resetScores(){
+  STATE.subs={}; STATE.confirmed={}; saveCache();
+  fbSet('subs',null); fbSet('confirmed',null); fbSet('rr',null); fbSet('po',null);
 }
 
 /* ============================ Remote snapshot ============================ */
@@ -610,13 +791,38 @@ function applySnapshot(val){
       try{ const cfg=typeof val.config==='string'?JSON.parse(val.config):val.config;
         if(cfg&&cfg.teams&&cfg.rounds){ STATE.config=cfg; } }catch(e){}
     }
-    STATE.rr = {};
-    if(val&&val.rr){ Object.entries(val.rr).forEach(([k,v])=>{ if(v) STATE.rr[k]={a:v.a==null?'':v.a,b:v.b==null?'':v.b}; }); }
-    STATE.po = {};
-    if(val&&val.po){ Object.entries(val.po).forEach(([k,v])=>{ if(v) STATE.po[k]={a:v.a==null?'':v.a,b:v.b==null?'':v.b}; }); }
+    STATE.subs = (val&&val.subs) ? val.subs : {};
+    STATE.confirmed = (val&&val.confirmed) ? val.confirmed : {};
+    // legacy migration: old direct rr/po scores -> confirmed (admin)
+    if(val&&val.rr){ Object.entries(val.rr).forEach(([k,v])=>{ if(v&&v.a!=null&&v.b!=null){ const m=k.match(/^(\d+)-(\d+)$/); if(m){ const gid='rr-'+m[1]+'-'+(parseInt(m[2],10)-1); if(!hasScore(STATE.confirmed[gid])) STATE.confirmed[gid]={a:v.a,b:v.b,by:'admin'}; } } }); }
+    if(val&&val.po){ Object.entries(val.po).forEach(([k,v])=>{ if(v&&v.a!=null&&v.b!=null){ if(!hasScore(STATE.confirmed[k])) STATE.confirmed[k]={a:v.a,b:v.b,by:'admin'}; } }); }
     saveCache();
   } finally { applyingRemote=false; }
+  // Self-heal: make sure captain codes + admin PIN exist and persist
+  if(ensureCodes()) pushConfig();
   renderActive();
+}
+/* Bracket participant map (for reconciling captain playoff submissions) */
+function bracketMap(){
+  const {list}=computeStandings();
+  const seed=n=>list[n-1];
+  const map={};
+  const qfPairs=[[1,8],[2,7],[3,6],[4,5]]; const qfIds=['qf1','qf2','qf3','qf4'];
+  const winners=[];
+  qfIds.forEach((gid,i)=>{ const [hs,ls]=qfPairs[i]; const hi=seed(hs),lo=seed(ls); const aId=hi?hi.id:null,bId=lo?lo.id:null; map[gid]={a:aId,b:bId}; const w=poWinner(gid,aId,bId); if(w){ const sd=w==='a'?hs:ls; const tm=seed(sd); if(tm) winners.push({seed:sd,id:tm.id}); } });
+  winners.sort((x,y)=>x.seed-y.seed);
+  if(winners.length===4){
+    map.sf1={a:winners[0].id,b:winners[3].id};
+    map.sf2={a:winners[1].id,b:winners[2].id};
+    const w1=poWinner('sf1',map.sf1.a,map.sf1.b), w2=poWinner('sf2',map.sf2.a,map.sf2.b);
+    map.final={a:w1?(w1==='a'?map.sf1.a:map.sf1.b):null, b:w2?(w2==='a'?map.sf2.a:map.sf2.b):null};
+  } else { map.sf1={a:null,b:null}; map.sf2={a:null,b:null}; map.final={a:null,b:null}; }
+  return map;
+}
+function participantsOf(gid){
+  const m=gid.match(/^rr-(\d+)-(\d+)$/);
+  if(m){ const g=(STATE.config.rounds[+m[1]]||{games:[]}).games[+m[2]]; return g?{a:g.a,b:g.b}:null; }
+  return bracketMap()[gid]||null;
 }
 
 /* ============================ Firebase connect ============================ */
@@ -633,6 +839,7 @@ function connect(){
   // Seed defaults if this board has no config yet
   get(ref(db,`biffscup/${SYNC_KEY}/config`)).then(snap=>{
     if(!snap.exists()){
+      ensureCodes();
       set(ref(db,`biffscup/${SYNC_KEY}/config`), JSON.stringify(STATE.config)).catch(e=>console.warn(e));
     }
   }).catch(()=>{});
@@ -645,26 +852,15 @@ function connect(){
 }
 
 /* ============================ Event wiring ============================ */
-document.addEventListener('input', e=>{
-  const t=e.target;
-  if(t.matches('.score-inp')){
-    const ri=+t.dataset.ri, pos=+t.dataset.pos, side=t.dataset.score;
-    const k=rrKey(ri,pos); STATE.rr[k]=STATE.rr[k]||{a:'',b:''};
-    let v=t.value.replace(/[^\d-]/g,''); STATE.rr[k][side]=v;
-  } else if(t.matches('[data-po]')){
-    const gid=t.dataset.po, side=t.dataset.side;
-    STATE.po[gid]=STATE.po[gid]||{a:'',b:''};
-    STATE.po[gid][side]=t.value.replace(/[^\d-]/g,'');
-  }
-});
-document.addEventListener('focusin', e=>{ if(e.target.matches('.score-inp,[data-po]')) inputFocused=true; });
+document.addEventListener('focusin', e=>{ if(e.target.matches('input')) inputFocused=true; });
+document.addEventListener('focusout', e=>{ if(e.target.matches('input')){ inputFocused=false; if(pendingRender){ pendingRender=false; renderActive(); } } });
+function flushRender(){ setTimeout(()=>{ if(!inputFocused) renderActive(); },10); }
+
+// Admin structural edits (teams / times / diamonds / matchups)
 document.addEventListener('change', e=>{
+  if(!isAdmin()) return;
   const t=e.target;
-  if(t.matches('.score-inp')){
-    const ri=+t.dataset.ri, pos=+t.dataset.pos; pushRR(ri,pos); toast('Score saved'); flushRender();
-  } else if(t.matches('[data-po]')){
-    pushPO(t.dataset.po); toast('Score saved'); flushRender();
-  } else if(t.matches('[data-team]')){
+  if(t.matches('[data-team]')){
     const id=t.dataset.team; const tm=STATE.config.teams.find(x=>x.id===id); if(tm){ tm.name=t.value; pushConfig(); toast('Team updated'); }
   } else if(t.matches('[data-time]')){
     const ri=+t.dataset.time; STATE.config.rounds[ri].time=t.value; pushConfig(); toast('Time updated');
@@ -676,54 +872,66 @@ document.addEventListener('change', e=>{
     const g=STATE.config.rounds[ri].games[pos]; if(g){ g[side]=t.value; pushConfig(); toast('Matchup updated'); }
   }
 });
-document.addEventListener('focusout', e=>{
-  if(e.target.matches('.score-inp,[data-po]')){ inputFocused=false; if(pendingRender){ pendingRender=false; renderActive(); } }
-});
-function flushRender(){ // re-render soon so badges/standings reflect the change (but not while typing in another field)
-  setTimeout(()=>{ if(!inputFocused) renderActive(); },10);
+
+function pairFor(gid,cls,attr){
+  const a=document.querySelector(`.${cls}[data-gid="${gid}"][data-${attr}="a"]`);
+  const b=document.querySelector(`.${cls}[data-gid="${gid}"][data-${attr}="b"]`);
+  return [a?a.value.replace(/[^\d]/g,''):'', b?b.value.replace(/[^\d]/g,''):''];
 }
-function tryUnlock(){
-  const inp=$("#pinInput"); if(!inp) return;
-  if(inp.value===ADMIN_PIN){
-    settingsUnlocked=true; try{sessionStorage.setItem('biffscup_admin','1');}catch(e){}
-    renderSettings(); toast('Unlocked');
-  } else {
-    const err=$("#pinErr"); if(err) err.classList.remove('hide');
-    inp.value=''; inp.focus();
-  }
+function doSignIn(){
+  const el=$("#codeInput"); if(!el) return; const v=el.value.trim(); if(!v) return;
+  if(v===adminPin()){ setRole('admin'); editMode=false; renderActive(); toast('Signed in as admin'); return; }
+  const tid=teamForCode(v);
+  if(tid){ setRole('captain',tid); teamFilter='all'; renderActive(); toast('Signed in — '+teamName(tid)); return; }
+  const err=$("#codeErr"); if(err) err.classList.remove('hide'); el.value=''; el.focus();
+}
+function copyAllCodes(){
+  const lines=STATE.config.teams.map(t=>`${t.name}: ${(STATE.config.codes||{})[t.id]||''}`).join('\n');
+  const text=`Biff's Cup 2026 — team captain codes\nAdmin password: ${adminPin()}\n\n${lines}`;
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(()=>toast('Codes copied')).catch(()=>toast('Copy failed')); }
+  else { toast('Copy not supported'); }
 }
 document.addEventListener('keydown', e=>{
-  if(e.target && e.target.id==='pinInput' && e.key==='Enter'){ e.preventDefault(); tryUnlock(); }
+  if(e.target && e.target.id==='codeInput' && e.key==='Enter'){ e.preventDefault(); doSignIn(); }
 });
 
 // Delegated clicks
 document.addEventListener('click', e=>{
   const b=e.target.closest('button'); if(!b) return;
-  if(b.id==='pinUnlock'){ tryUnlock(); return; }
-  else if(b.id==='lockBtn'){ settingsUnlocked=false; try{sessionStorage.removeItem('biffscup_admin');}catch(e){} renderSettings(); return; }
-  if(b.id==='editToggle'){ editMode=!editMode; renderSchedule(); }
-  else if(b.id==='keySave'){
-    const v=$("#keyInput").value.trim(); if(!v) return;
-    SYNC_KEY=v; try{localStorage.setItem('biffscup_key',v);}catch(e){} saveCache(); connect(); toast('Connecting…');
+  const d=b.dataset;
+  // sign in / out
+  if(b.id==='codeGo'){ doSignIn(); return; }
+  if(b.id==='signOutBtn'){ signOut(); editMode=false; teamFilter='all'; renderActive(); toast('Signed out'); return; }
+  // captain submit
+  if(d.submit){
+    const gid=d.submit; const [va,vb]=pairFor(gid,'cap-inp','cap');
+    if(va===''||vb===''){ toast('Enter both scores'); return; }
+    setSub(gid,captainTeam,va,vb);
+    const p=participantsOf(gid); if(p) reconcile(gid,p.a,p.b);
+    renderActive(); toast('Submitted');
+    return;
   }
-  else if(b.id==='detSave'){
-    STATE.config.title=$("#titleInput").value.trim()||"Biff's Cup 2026";
-    STATE.config.sub=$("#subInput").value.trim();
-    pushConfig(); renderActive(); toast('Saved');
+  // admin confirm / clear / accept-a-report
+  if(d.admsave){
+    const gid=d.admsave; const [va,vb]=pairFor(gid,'adm-inp','adm');
+    if(va===''||vb===''){ toast('Enter both scores'); return; }
+    setConfirmed(gid,va,vb,'admin'); renderActive(); toast('Confirmed 🔒'); return;
   }
-  else if(b.id==='resetScores'){
-    if(confirm('Clear ALL entered scores for everyone on this board? The schedule and teams stay.')){
-      STATE.rr={}; STATE.po={}; pushAll(); renderActive(); toast('Scores cleared');
-    }
-  }
-  else if(b.id==='resetAll'){
-    if(confirm('Restore the original schedule, team names and time slots? Entered scores are kept.')){
-      STATE.config.teams=JSON.parse(JSON.stringify(DEFAULT_TEAMS));
-      STATE.config.rounds=JSON.parse(JSON.stringify(DEFAULT_ROUNDS));
-      STATE.config.poMeta=JSON.parse(JSON.stringify(DEFAULT_PO_META));
-      pushConfig(); renderActive(); toast('Schedule restored');
-    }
-  }
+  if(d.admclear){ clearConfirmed(d.admclear); renderActive(); toast('Cleared'); return; }
+  if(d.acc){ setConfirmed(d.acc, d.va, d.vb, 'admin'); renderActive(); toast('Confirmed 🔒'); return; }
+  if(d.regen){ STATE.config.codes=STATE.config.codes||{}; const tm=STATE.config.teams.find(x=>x.id===d.regen); STATE.config.codes[d.regen]=genCode(tm?tm.name:'TEAM'); pushConfig(); renderSettings(); toast('New code'); return; }
+  // admin panel + schedule buttons
+  if(b.id==='editToggle'){ editMode=!editMode; renderSchedule(); return; }
+  if(b.id==='copyCodes'){ copyAllCodes(); return; }
+  if(b.id==='admPinSave'){ STATE.config.adminPin=($("#admPinInput").value.trim()||DEFAULT_ADMIN_PIN); pushConfig(); toast('Password saved'); return; }
+  if(b.id==='detSave'){ STATE.config.title=$("#titleInput").value.trim()||"Biff's Cup 2026"; STATE.config.sub=$("#subInput").value.trim(); pushConfig(); renderActive(); toast('Saved'); return; }
+  if(b.id==='keySave'){ const v=$("#keyInput").value.trim(); if(!v) return; SYNC_KEY=v; try{localStorage.setItem('biffscup_key',v);}catch(e){} saveCache(); connect(); toast('Connecting…'); return; }
+  if(b.id==='resetScores'){ if(confirm('Clear ALL submissions and confirmed scores for everyone? Schedule & teams stay.')){ resetScores(); renderActive(); toast('Scores cleared'); } return; }
+  if(b.id==='resetAll'){ if(confirm('Restore the original schedule, team names and time slots? Scores are kept.')){ STATE.config.teams=JSON.parse(JSON.stringify(DEFAULT_TEAMS)); STATE.config.rounds=JSON.parse(JSON.stringify(DEFAULT_ROUNDS)); STATE.config.poMeta=JSON.parse(JSON.stringify(DEFAULT_PO_META)); ensureCodes(); pushConfig(); renderActive(); toast('Schedule restored'); } return; }
+});
+// team filter (schedule)
+document.addEventListener('change', e=>{
+  if(e.target && e.target.id==='teamFilter'){ teamFilter=e.target.value; renderSchedule(); }
 });
 
 // Tabs
