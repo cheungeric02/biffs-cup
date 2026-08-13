@@ -82,6 +82,8 @@
   .tname.winr{font-weight:800}
   .vs{font-size:.68rem;color:var(--muted);font-weight:700;letter-spacing:.5px;padding:1px 0 1px 2px}
   .scorebox{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+  .scoreline{display:grid;grid-template-columns:52px 52px;align-items:center;gap:8px}
+  .scoreline .badge{justify-self:center;text-align:center;min-width:0}
   .score-inp{
     width:52px;text-align:center;font-weight:800;font-size:1rem;padding:6px 4px;border:1.5px solid var(--line);
     border-radius:9px;background:var(--bg);color:var(--ink);
@@ -349,11 +351,11 @@ function gameRow(ri,g,idx){
       <div class="team-line"><span class="tname ${winB?'winr':''}">${esc(teamName(g.b))}</span></div>
     </div>
     <div class="scorebox">
-      <div style="display:flex;align-items:center;gap:6px">
+      <div class="scoreline">
         <input class="score-inp" inputmode="numeric" data-score="a" data-ri="${ri}" data-pos="${idx}" value="${a===null?'':a}" placeholder="–">
         ${badgeA}
       </div>
-      <div style="display:flex;align-items:center;gap:6px">
+      <div class="scoreline">
         <input class="score-inp" inputmode="numeric" data-score="b" data-ri="${ri}" data-pos="${idx}" value="${b===null?'':b}" placeholder="–">
         ${badgeB}
       </div>
